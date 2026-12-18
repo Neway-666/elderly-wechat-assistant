@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ElderlyAssistant</string>
+    <string name="accessibility_service_label">老人微信助手</string>
+    <string name="accessibility_service_description">读取微信界面，用悬浮箭头引导老人操作</string>
+</resources>

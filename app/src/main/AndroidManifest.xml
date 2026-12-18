@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 悬浮窗权限：让箭头能画在微信上面 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- 网络权限：调用大模型 API 解析意图 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 录音权限：语音输入（系统识别，声明以兼容个别机型） -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- 请求忽略电池优化：防止系统在后台杀掉无障碍服务 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- 前台服务 + 常驻通知：把无障碍服务提升为前台，避免清理后台时被杀 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+ 用 specialUse 类型起前台服务必须声明这个，否则 startForeground 抛异常、服务无法常驻 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Android 11+ 需要声明，才能查询并启动微信 -->
+    <queries>
+        <package android:name="com.tencent.mm" />
+    </queries>
+
+    <application
+        android:name=".App"
+        android:allowBackup="true"
+        android:usesCleartextTraffic="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ElderlyAssistant">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 首次启动的权限引导页 -->
+        <activity
+            android:name=".PermissionGuideActivity"
+            android:exported="false" />
+
+        <!-- 陪聊界面（与助手操作界面分开） -->
+        <activity
+            android:name=".ChatActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.ElderlyAssistant.ChatDialog"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 设置页：权限、校准、语音、绑定、反馈、学习进度（从主界面「⚙️ 设置」进入） -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 前后测问卷（实验数据）：操作信心 5 题 + GSES 10 题 -->
+        <activity
+            android:name=".QuestionnaireActivity"
+            android:exported="false" />
+
+        <!-- 无障碍服务：用来读微信界面并模拟点击 -->
+        <service
+            android:name=".MyAccessibilityService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="accessibility_assistant" />
+        </service>
+    </application>
+
+</manifest>

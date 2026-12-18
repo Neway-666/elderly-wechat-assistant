@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07c160">
+<title>老人微信助手 · 运行日志</title>
+<style>
+  :root {
+    --brand:#07c160; --brand-dark:#05944b; --brand-soft:#e8f8ef;
+    --brand-grad:linear-gradient(135deg,#12cf6e 0%,#07c160 45%,#048a45 100%);
+    --danger:#f04438;
+    --bg:#f3f6f4; --card:#fff;
+    --text:#15201a; --text-2:#66756c; --text-3:#9aa8a0;
+    --border:#e8efea;
+    --radius:20px; --radius-sm:12px;
+    --shadow:0 10px 30px -8px rgba(16,60,38,.14), 0 2px 6px rgba(16,60,38,.05);
+    --shadow-sm:0 2px 8px rgba(16,60,38,.07);
+    --shadow-lg:0 24px 60px -12px rgba(16,60,38,.24);
+    --ring:0 0 0 4px rgba(7,193,96,.15);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Segoe UI",sans-serif;
+    background:
+      radial-gradient(900px 420px at 12% -10%, #d9f6e6 0%, transparent 60%),
+      radial-gradient(760px 380px at 100% 0%, #e4f1ec 0%, transparent 55%),
+      radial-gradient(circle at 50% 0, rgba(7,193,96,.05) 1px, transparent 1.4px) 0 0/22px 22px,
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text); min-height:100vh; padding:0 16px 64px;
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+  }
+  .wrap { max-width:820px; margin:0 auto; }
+
+  .topbar {
+    display:flex; align-items:center; gap:12px; padding:18px 2px 16px;
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(#f3f6f4 72%, rgba(243,246,244,0));
+    backdrop-filter:blur(6px);
+  }
+  .logo {
+    width:44px; height:44px; border-radius:14px; background:var(--brand-grad); flex:none;
+    display:flex; align-items:center; justify-content:center; font-size:21px; color:#fff;
+    box-shadow:0 8px 18px -6px rgba(7,193,96,.7);
+  }
+  .topbar h1 { font-size:19px; font-weight:800; }
+  .topbar .spacer { flex:1; }
+  .topbar-tag {
+    font-size:11.5px; color:var(--brand-dark); background:var(--brand-soft);
+    padding:2px 9px; border-radius:999px; font-weight:700; letter-spacing:.3px;
+  }
+  .card { transition:transform .18s, box-shadow .18s; }
+  .card:hover { transform:translateY(-2px); box-shadow:var(--shadow); }
+  .who { font-size:13.5px; color:var(--text-2); }
+  .icon-btn {
+    border:none; background:#fff; color:var(--text-2); width:36px; height:36px; border-radius:11px;
+    cursor:pointer; font-size:16px; box-shadow:var(--shadow); display:inline-flex; align-items:center; justify-content:center;
+    transition:color .15s;
+  }
+  .icon-btn:hover { color:var(--brand-dark); }
+  .icon-btn.wide { width:auto; padding:0 14px; font-size:13px; font-weight:700; }
+
+  .card { background:#fff; border-radius:var(--radius); padding:22px; box-shadow:var(--shadow); margin-bottom:16px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:none;
+         border-radius:var(--radius-sm); padding:12px 18px; cursor:pointer; font-size:15px; font-weight:600;
+         font-family:inherit; transition:transform .06s, filter .18s; }
+  .btn:active { transform:translateY(1px); }
+  .btn-primary { background:var(--brand-grad); color:#fff; box-shadow:0 8px 18px -6px rgba(7,193,96,.55); }
+  .btn-primary:hover { filter:brightness(1.05); }
+  .btn-ghost { background:#f1f5f2; color:#33443a; }
+  .btn-ghost:hover { background:#e7eee9; }
+  .btn-sm { padding:8px 14px; font-size:13px; border-radius:10px; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .err { color:var(--danger); font-size:13.5px; min-height:20px; margin-top:10px; }
+  input, textarea { font-family:inherit; }
+  input[type=text], input[type=password] {
+    width:100%; padding:13px 15px; font-size:15px; border:1.5px solid var(--border);
+    border-radius:var(--radius-sm); background:#fafcfb; outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus { border-color:var(--brand); background:#fff; box-shadow:var(--ring); }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-size:13px; color:var(--text-2); margin:0 0 6px 2px; font-weight:600; }
+
+  .elder-head { display:flex; align-items:center; gap:12px; }
+  .elder-avatar { width:46px; height:46px; border-radius:16px; flex:none; font-size:19px; font-weight:800;
+                  background:linear-gradient(135deg,#e9fbf1,#d3f3e2); color:var(--brand-dark);
+                  display:flex; align-items:center; justify-content:center; }
+  .elder-name { font-size:18px; font-weight:800; }
+  .elder-actions { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  .filter { border:none; border-radius:999px; padding:8px 16px; cursor:pointer; font-size:13px; font-weight:700;
+            background:#fff; color:var(--text-2); box-shadow:var(--shadow-sm); transition:all .15s; font-family:inherit; }
+  .filter:hover { color:var(--brand-dark); }
+  .filter.active { background:var(--brand-grad); color:#fff; box-shadow:0 6px 14px -4px rgba(7,193,96,.6); }
+  .auto { margin-left:auto; display:flex; gap:6px; align-items:center; font-size:13px; color:var(--text-2); }
+
+  .log { padding:13px 16px; border-radius:14px; margin-bottom:9px; font-size:14px; line-height:1.6;
+         background:#fff; border:1px solid var(--border); box-shadow:var(--shadow-sm); }
+  .log .head { display:flex; gap:8px; align-items:center; margin-bottom:5px; flex-wrap:wrap; }
+  .log .tag { color:var(--text-3); font-size:12px; }
+  .log .time { color:var(--text-3); font-size:12px; margin-left:auto; }
+  .log .msg { word-break:break-all; white-space:pre-wrap; font-size:13.5px; }
+  .log.warn  { border-color:#f6e3a8; background:#fffdf4; }
+  .log.error { border-color:#f7d4b5; background:#fffaf4; }
+  .log.crash { border-color:#f5c2bd; background:#fff5f4; }
+
+  .badge { display:inline-block; font-size:11.5px; padding:3px 10px; border-radius:999px; font-weight:700; }
+  .badge.crash { background:#fee4e2; color:#b42318; }
+  .badge.info { background:#eef1f4; color:#5a6570; }
+  .badge.warn { background:#fff4d6; color:#8a6200; }
+  .badge.error { background:#ffeadb; color:#b54708; }
+
+  .empty { color:var(--text-3); font-size:14px; text-align:center; padding:36px 12px; }
+
+  /* 登录 */
+  .auth-shell { max-width:440px; margin:8vh auto 0; }
+  .auth-head { display:flex; align-items:center; gap:13px; margin-bottom:20px; }
+  .auth-head h1 { font-size:20px; font-weight:800; }
+  .auth-head .sub { color:var(--text-2); font-size:13px; margin-top:2px; }
+  .auth-card { background:#fff; border-radius:22px; padding:28px; box-shadow:var(--shadow-lg); }
+
+  #toasts { position:fixed; left:50%; top:22px; transform:translateX(-50%); z-index:99; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; }
+  .toast { background:rgba(21,32,26,.94); color:#fff; padding:11px 20px; border-radius:999px; font-size:14px; font-weight:600;
+           box-shadow:0 12px 30px -8px rgba(0,0,0,.35); animation:toastIn .25s both; max-width:88vw; text-align:center; }
+  .toast.ok { background:rgba(5,148,75,.96); }
+  .toast.bad { background:rgba(214,49,38,.96); }
+  @keyframes toastIn { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+
+<div id="toasts"></div>
+
+<!-- 登录 -->
+<div id="authView" class="auth-shell">
+  <div class="auth-head">
+    <div class="logo">📊</div>
+    <div>
+      <h1>运行日志</h1>
+    <span class="topbar-tag">Logs</span>
+      <div class="sub">登录后查看老人设备的运行和崩溃记录</div>
+    </div>
+  </div>
+  <div class="auth-card">
+    <div class="field"><label>用户名</label><input type="text" id="username" placeholder="请输入用户名"></div>
+    <div class="field">
+      <label>密码</label>
+      <input type="password" id="password" placeholder="请输入密码" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn btn-primary" style="flex:1.4" onclick="doLogin()">登 录</button>
+      <button class="btn btn-ghost" style="flex:1" onclick="doRegister()">注册</button>
+    </div>
+    <div class="err" id="authErr"></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="mainView" class="wrap" style="display:none">
+  <div class="topbar">
+    <div class="logo">📊</div>
+    <h1>运行日志</h1>
+    <div class="spacer"></div>
+    <div class="who">已登录：<b id="whoName"></b></div>
+    <button class="icon-btn wide" onclick="location.href='/'">主站</button>
+    <button class="icon-btn wide" onclick="logout()">退出</button>
+  </div>
+  <div id="elderList"></div>
+</div>
+
+<script>
+const API = '/api';
+const token = () => localStorage.getItem('elderly_token') || '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+
+async function api(method, path, body) {
+  const headers = {'Content-Type': 'application/json'};
+  const t = token();
+  if (t) headers['Authorization'] = 'Bearer ' + t;
+  const resp = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await resp.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+  if (!resp.ok) throw new ApiError(data.error || ('请求失败 HTTP ' + resp.status), resp.status);
+  return data;
+}
+
+function toast(msg, type) {
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .25s'; el.style.opacity = '0'; }, 2200);
+  setTimeout(() => el.remove(), 2500);
+}
+function setErr(msg) { document.getElementById('authErr').textContent = msg || ''; }
+
+function showAuth() {
+  document.getElementById('mainView').style.display = 'none';
+  document.getElementById('authView').style.display = '';
+  document.getElementById('password').value = '';
+}
+function handleErr(e, fallback) {
+  if (e && e.status === 401) {
+    localStorage.removeItem('elderly_token');
+    localStorage.removeItem('elderly_username');
+    showAuth();
+    toast('登录已过期，请重新登录', 'bad');
+  } else {
+    toast((e && e.message) || fallback || '出错了', 'bad');
+  }
+}
+
+async function doLogin() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  if (!username || !password) { setErr('请输入用户名和密码'); return; }
+  setErr('登录中…');
+  try {
+    const d = await api('POST', '/login', { username, password });
+    localStorage.setItem('elderly_token', d.token);
+    localStorage.setItem('elderly_username', d.username);
+    setErr('');
+    enterMain();
+  } catch (e) { setErr(e.message); }
+}
+
+async function doRegister() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  if (!username || !password) { setErr('请输入用户名和密码'); return; }
+  if (password.length < 6) { setErr('密码至少 6 位'); return; }
+  setErr('注册中…');
+  try {
+    await api('POST', '/register', { username, password });
+    const d = await api('POST', '/login', { username, password });
+    localStorage.setItem('elderly_token', d.token);
+    localStorage.setItem('elderly_username', d.username);
+    setErr('');
+    enterMain();
+  } catch (e) { setErr(e.message); }
+}
+
+function logout() {
+  localStorage.removeItem('elderly_token');
+  localStorage.removeItem('elderly_username');
+  stopAuto();
+  showAuth();
+}
+
+function enterMain() {
+  document.getElementById('authView').style.display = 'none';
+  document.getElementById('mainView').style.display = '';
+  document.getElementById('whoName').textContent = localStorage.getItem('elderly_username') || '';
+  loadElders();
+}
+
+async function loadElders() {
+  const box = document.getElementById('elderList');
+  try {
+    const list = await api('GET', '/elders');
+    if (!list.length) {
+      box.innerHTML = '<div class="card empty">还没有老人，去 <a href="/" style="color:var(--brand-dark)">主站</a> 添加一个</div>';
+      return;
+    }
+    box.innerHTML = list.map(e => `
+      <div class="card">
+        <div class="elder-head">
+          <div class="elder-avatar">${esc((e.name || '?').slice(0, 1))}</div>
+          <div class="elder-name">${esc(e.name)}</div>
+        </div>
+        <div class="elder-actions">
+          <button class="btn btn-ghost btn-sm" data-logs="${e.id}">📜 查看运行日志</button>
+        </div>
+        <div id="panel-logs-${e.id}"></div>
+      </div>
+    `).join('');
+    box.querySelectorAll('[data-logs]').forEach(b =>
+      b.addEventListener('click', () => toggleLogs(+b.dataset.logs)));
+  } catch (e) { handleErr(e, '加载老人列表失败'); }
+}
+
+let currentElder = null;
+let currentLevel = 'all';
+let autoTimer = null;
+
+function toggleLogs(elderId) {
+  const box = document.getElementById('panel-logs-' + elderId);
+  if (box.innerHTML) { stopAuto(); box.innerHTML = ''; currentElder = null; return; }
+  currentElder = elderId;
+  currentLevel = 'all';
+  drawLogsShell(elderId);
+  loadLogs(elderId, 'all');
+}
+
+function drawLogsShell(elderId) {
+  const box = document.getElementById('panel-logs-' + elderId);
+  box.innerHTML = `
+    <div style="border-top:1px dashed var(--border); margin-top:18px; padding-top:16px">
+      <div class="toolbar">
+        <button class="filter active" data-lv="all" data-elder="${elderId}">全部</button>
+        <button class="filter" data-lv="info" data-elder="${elderId}">信息</button>
+        <button class="filter" data-lv="warn" data-elder="${elderId}">警告</button>
+        <button class="filter" data-lv="error" data-elder="${elderId}">错误</button>
+        <button class="filter" data-lv="crash" data-elder="${elderId}">崩溃</button>
+        <button class="btn btn-ghost btn-sm" data-refresh="${elderId}">刷新</button>
+        <label class="auto"><input type="checkbox" id="auto-${elderId}"> 每 10 秒自动刷新</label>
+      </div>
+      <div id="log-list-${elderId}"></div>
+    </div>`;
+  box.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => {
+    box.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('active', x === b));
+    setLevel(elderId, b.dataset.lv);
+  }));
+  box.querySelector('[data-refresh]').addEventListener('click', () => loadLogs(elderId, currentLevel));
+  document.getElementById('auto-' + elderId).addEventListener('change', () => toggleAuto(elderId));
+}
+
+function setLevel(elderId, lv) {
+  currentLevel = lv;
+  loadLogs(elderId, lv);
+}
+
+async function loadLogs(elderId, level) {
+  const box = document.getElementById('log-list-' + elderId);
+  if (!box) return;
+  let path = '/logs?elder_id=' + elderId + '&limit=300';
+  if (level && level !== 'all') path += '&level=' + level;
+  try {
+    const rows = await api('GET', path);
+    renderLogs(box, rows);
+  } catch (e) { handleErr(e, '加载日志失败'); }
+}
+
+const LEVEL_NAME = { info: '信息', warn: '警告', error: '错误', crash: '崩溃' };
+function renderLogs(box, rows) {
+  if (!rows.length) { box.innerHTML = '<div class="empty">暂无日志</div>'; return; }
+  box.innerHTML = rows.map(r => `
+    <div class="log ${esc(r.level)}">
+      <div class="head">
+        <span class="badge ${esc(r.level)}">${LEVEL_NAME[r.level] || esc(r.level)}</span>
+        <span class="tag">${esc(r.tag)}</span>
+        <span class="time">${fmtTime(r.created_at)}</span>
+      </div>
+      <div class="msg">${esc(r.message)}</div>
+    </div>`).join('');
+}
+
+function toggleAuto(elderId) {
+  const on = document.getElementById('auto-' + elderId).checked;
+  stopAuto();
+  if (on) {
+    autoTimer = setInterval(() => {
+      if (currentElder === elderId) loadLogs(elderId, currentLevel);
+    }, 10000);
+  }
+}
+function stopAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
+
+function fmtTime(ts) {
+  try { return new Date(ts).toLocaleString('zh-CN', { hour12: false }); } catch (e) { return ''; }
+}
+
+if (token()) enterMain();
+</script>
+</body>
+</html>

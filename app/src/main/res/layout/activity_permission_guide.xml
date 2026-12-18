@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F3F6F4">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="欢迎使用"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="#15201A" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="老人微信助手"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#15201A" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="先跟着下面几步设置，点一下按钮照着做就行"
+            android:textSize="16sp"
+            android:textColor="#66756C" />
+
+        <LinearLayout
+            android:id="@+id/stepContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/btnStart"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="20dp"
+            android:text="开始使用"
+            android:textSize="20sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#07C160" />
+
+        <Button
+            android:id="@+id/btnSkip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="稍后再说"
+            android:textSize="16sp"
+            android:textColor="#66756C"
+            android:backgroundTint="#00000000" />
+    </LinearLayout>
+</ScrollView>

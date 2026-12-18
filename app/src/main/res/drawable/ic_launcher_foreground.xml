@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 微信风格对话气泡 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M37,34 L71,34 Q78,34 78,41 L78,57 Q78,64 71,64 L47,64 L33,75 L40,64 L37,64 Q30,64 30,57 L30,41 Q30,34 37,34 Z" />
+    <!-- 气泡内的爱心（关爱老人） -->
+    <path
+        android:fillColor="#FF4D4F"
+        android:pathData="M54,57.5 C49.5,53 45,50 45,46.2 C45,43.8 47,42.2 48.8,42.2 C50.6,42.2 52,43.4 53,45.1 C54,43.4 55.4,42.2 57.2,42.2 C59,42.2 61,43.8 61,46.2 C61,50 56.5,53 54,57.5 Z" />
+</vector>

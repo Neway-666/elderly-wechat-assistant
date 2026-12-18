@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07c160">
+<title>老人微信助手 · 管理后台</title>
+<style>
+  :root {
+    --brand:#07c160; --brand-dark:#05944b; --brand-soft:#e8f8ef;
+    --brand-grad:linear-gradient(135deg,#12cf6e 0%,#07c160 45%,#048a45 100%);
+    --danger:#f04438;
+    --bg:#f3f6f4; --card:#fff;
+    --text:#15201a; --text-2:#66756c; --text-3:#9aa8a0;
+    --border:#e8efea;
+    --radius:20px; --radius-sm:12px;
+    --shadow:0 10px 30px -8px rgba(16,60,38,.14), 0 2px 6px rgba(16,60,38,.05);
+    --shadow-sm:0 2px 8px rgba(16,60,38,.07);
+    --ring:0 0 0 4px rgba(7,193,96,.15);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Segoe UI",sans-serif;
+    background:
+      radial-gradient(900px 420px at 12% -10%, #d9f6e6 0%, transparent 60%),
+      radial-gradient(760px 380px at 100% 0%, #e4f1ec 0%, transparent 55%),
+      radial-gradient(circle at 50% 0, rgba(7,193,96,.05) 1px, transparent 1.4px) 0 0/22px 22px,
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text); min-height:100vh; padding:0 16px 64px;
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+  }
+  .wrap { max-width:1020px; margin:0 auto; }
+
+  .topbar {
+    display:flex; align-items:center; gap:12px; padding:18px 2px 16px;
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(#f3f6f4 72%, rgba(243,246,244,0));
+    backdrop-filter:blur(6px);
+  }
+  .logo {
+    width:44px; height:44px; border-radius:14px; background:var(--brand-grad); flex:none;
+    display:flex; align-items:center; justify-content:center; font-size:21px; color:#fff;
+    box-shadow:0 8px 18px -6px rgba(7,193,96,.7);
+  }
+  .topbar h1 { font-size:19px; font-weight:800; }
+  .topbar .spacer { flex:1; }
+  .topbar-tag {
+    font-size:11.5px; color:var(--brand-dark); background:var(--brand-soft);
+    padding:2px 9px; border-radius:999px; font-weight:700; letter-spacing:.3px;
+  }
+  .who { font-size:13.5px; color:var(--text-2); display:flex; align-items:center; gap:8px; }
+  .icon-btn {
+    border:none; background:#fff; color:var(--text-2); width:36px; height:36px; border-radius:11px;
+    cursor:pointer; font-size:16px; box-shadow:var(--shadow); display:inline-flex; align-items:center; justify-content:center;
+    transition:color .15s;
+  }
+  .icon-btn:hover { color:var(--brand-dark); }
+  .icon-btn.wide { width:auto; padding:0 14px; font-size:13px; font-weight:700; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+  .stat {
+    position:relative; overflow:hidden;
+    background:linear-gradient(160deg,#fff 0%, #fbfefc 100%);
+    border-radius:18px; padding:16px 18px; box-shadow:var(--shadow-sm);
+    border:1px solid rgba(255,255,255,.9);
+    transition:transform .18s, box-shadow .18s;
+  }
+  .stat:hover { transform:translateY(-2px); box-shadow:var(--shadow); }
+  .stat::before {
+    content:""; position:absolute; left:0; right:0; top:0; height:3px;
+    background:linear-gradient(90deg,#12cf6e,#07c160, #bfe9d3);
+    opacity:.75;
+  }
+  .stat .ico {
+    position:absolute; right:14px; top:14px; width:34px; height:34px; border-radius:11px;
+    display:flex; align-items:center; justify-content:center; font-size:16px; background:var(--brand-soft);
+  }
+  .stat .num { font-size:25px; font-weight:800; letter-spacing:.5px; }
+  .stat .lbl { font-size:12.5px; color:var(--text-2); margin-top:2px; }
+  .stat.hot .num { color:var(--brand-dark); }
+  @media (max-width:720px) { .stats { grid-template-columns:repeat(2,1fr); } }
+
+  .tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; background:#e9efeb; padding:5px; border-radius:999px; width:max-content; max-width:100%; }
+  .tab {
+    border:none; border-radius:999px; padding:9px 20px; cursor:pointer; font-size:14px; font-weight:700;
+    background:transparent; color:var(--text-2); font-family:inherit; transition:all .18s; white-space:nowrap;
+  }
+  .tab:hover { color:var(--brand-dark); }
+  .tab.active { background:#fff; color:var(--brand-dark); box-shadow:0 3px 10px rgba(16,60,38,.12); }
+
+  .card { background:#fff; border-radius:var(--radius); padding:0; box-shadow:var(--shadow); overflow:hidden; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:13px 16px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  th { color:var(--text-2); font-weight:700; font-size:12.5px; background:#f8fbf9; letter-spacing:.3px; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover td { background:#fbfdfc; }
+  .table-scroll { overflow-x:auto; }
+
+  .badge { display:inline-block; font-size:11.5px; padding:3px 10px; border-radius:999px; font-weight:700; }
+  .badge.admin, .badge.crash { background:#fee4e2; color:#b42318; }
+  .badge.user, .badge.info { background:#eef1f4; color:#5a6570; }
+  .badge.bound { background:var(--brand-soft); color:var(--brand-dark); }
+  .badge.unbound { background:#eef1f4; color:#8a949c; }
+  .badge.warn { background:#fff4d6; color:#8a6200; }
+  .badge.error { background:#ffeadb; color:#b54708; }
+
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  .filter {
+    border:none; border-radius:999px; padding:8px 16px; cursor:pointer; font-size:13px; font-weight:700;
+    background:#fff; color:var(--text-2); box-shadow:var(--shadow-sm); transition:all .15s; font-family:inherit;
+  }
+  .filter:hover { color:var(--brand-dark); }
+  .filter.active { background:var(--brand-grad); color:#fff; box-shadow:0 6px 14px -4px rgba(7,193,96,.6); }
+  .auto { margin-left:auto; display:flex; gap:6px; align-items:center; font-size:13px; color:var(--text-2); }
+
+  .log {
+    padding:13px 16px; border-radius:14px; margin-bottom:9px; font-size:14px; line-height:1.6;
+    background:#fff; border:1px solid var(--border); box-shadow:var(--shadow-sm);
+  }
+  .log .head { display:flex; gap:8px; align-items:center; margin-bottom:5px; flex-wrap:wrap; }
+  .log .tag { color:var(--text-3); font-size:12px; }
+  .log .time { color:var(--text-3); font-size:12px; margin-left:auto; }
+  .log .msg { word-break:break-all; white-space:pre-wrap; font-size:13.5px; }
+  .log.warn  { border-color:#f6e3a8; background:#fffdf4; }
+  .log.error { border-color:#f7d4b5; background:#fffaf4; }
+  .log.crash { border-color:#f5c2bd; background:#fff5f4; }
+
+  .fb {
+    padding:15px 18px; border-radius:16px; margin-bottom:10px; font-size:14px; line-height:1.6;
+    background:#fff; border:1px solid var(--border); box-shadow:var(--shadow-sm);
+  }
+  .fb .head { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .fb .src { font-size:11.5px; padding:3px 11px; border-radius:999px; color:#fff; font-weight:700; }
+  .fb .src.app { background:#4a90d9; }
+  .fb .src.web { background:#8a63d2; }
+  .fb .meta { color:var(--text-3); font-size:12px; }
+  .fb .time { color:var(--text-3); font-size:12px; margin-left:auto; }
+  .fb .content { margin-top:4px; white-space:pre-wrap; word-break:break-word; }
+
+  .empty { color:var(--text-3); font-size:14px; text-align:center; padding:40px 12px; }
+  .empty .emo { display:block; font-size:34px; margin-bottom:10px; opacity:.7; }
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; border:none;
+    border-radius:var(--radius-sm); padding:12px 18px; cursor:pointer; font-size:15px; font-weight:600;
+    font-family:inherit; transition:transform .06s, filter .18s; white-space:nowrap;
+  }
+  .btn:active { transform:translateY(1px); }
+  .btn-primary { background:var(--brand-grad); color:#fff; }
+  .btn-primary:hover { filter:brightness(1.05); }
+  .btn-ghost { background:#f1f5f2; color:#33443a; }
+  .btn-ghost:hover { background:#e7eee9; }
+  .btn-sm { padding:8px 14px; font-size:13px; border-radius:10px; }
+  input, textarea { font-family:inherit; }
+  input[type=password], input[type=text] {
+    width:100%; padding:13px 15px; font-size:15px; border:1.5px solid var(--border);
+    border-radius:var(--radius-sm); background:#fafcfb; outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus { border-color:var(--brand); background:#fff; box-shadow:var(--ring); }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-size:13px; color:var(--text-2); margin:0 0 6px 2px; font-weight:600; }
+
+  .mask { position:fixed; inset:0; background:rgba(15,30,22,.45); backdrop-filter:blur(3px);
+          z-index:60; display:flex; align-items:center; justify-content:center; padding:20px; animation:fade .18s both; }
+  @keyframes fade { from { opacity:0; } to { opacity:1; } }
+  .modal { background:#fff; border-radius:22px; padding:24px; width:100%; max-width:420px;
+           box-shadow:0 24px 60px -12px rgba(16,60,38,.24); animation:pop .22s cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes pop { from { opacity:0; transform:scale(.96) translateY(8px); } to { opacity:1; transform:none; } }
+  .modal h3 { font-size:17px; font-weight:800; margin-bottom:16px; }
+  .modal-actions { display:flex; gap:10px; margin-top:18px; }
+  .modal-actions .btn { flex:1; }
+
+  #toasts { position:fixed; left:50%; top:22px; transform:translateX(-50%); z-index:99; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; }
+  .toast { background:rgba(21,32,26,.94); color:#fff; padding:11px 20px; border-radius:999px; font-size:14px; font-weight:600;
+           box-shadow:0 12px 30px -8px rgba(0,0,0,.35); animation:toastIn .25s both; max-width:88vw; text-align:center; }
+  .toast.ok { background:rgba(5,148,75,.96); }
+  .toast.bad { background:rgba(214,49,38,.96); }
+  @keyframes toastIn { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+
+<div id="toasts"></div>
+
+<div id="mainView" class="wrap" style="display:none">
+  <div class="topbar">
+    <div class="logo">🛠️</div>
+    <h1>管理后台</h1>
+    <span class="topbar-tag">Admin</span>
+    <div class="spacer"></div>
+    <div class="who">管理员：<b id="whoName"></b></div>
+    <button class="icon-btn wide" onclick="openPassword()">修改密码</button>
+    <button class="icon-btn wide" onclick="location.href='/'">主站</button>
+    <button class="icon-btn wide" onclick="logout()">退出</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat hot"><div class="ico">👨‍👩‍👧</div><div class="num" id="statUsers">–</div><div class="lbl">子女账号</div></div>
+    <div class="stat"><div class="ico">👵</div><div class="num" id="statElders">–</div><div class="lbl">绑定老人</div></div>
+    <div class="stat"><div class="ico">💥</div><div class="num" id="statCrashes">–</div><div class="lbl">崩溃日志</div></div>
+    <div class="stat"><div class="ico">📮</div><div class="num" id="statFeedback">–</div><div class="lbl">反馈总数</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="users" onclick="switchTab('users')">👤 用户账号</button>
+    <button class="tab" data-tab="elders" onclick="switchTab('elders')">👵 绑定老人</button>
+    <button class="tab" data-tab="logs" onclick="switchTab('logs')">📜 运行日志</button>
+    <button class="tab" data-tab="feedback" onclick="switchTab('feedback')">📮 Bug 反馈</button>
+  </div>
+
+  <div id="panel-users"></div>
+  <div id="panel-elders"></div>
+  <div id="panel-logs"></div>
+  <div id="panel-feedback"></div>
+</div>
+
+<!-- 修改密码 -->
+<div class="mask" id="pwdMask" style="display:none">
+  <div class="modal">
+    <h3>修改密码</h3>
+    <div class="field"><label>原密码</label><input type="password" id="oldPwd" placeholder="请输入原密码"></div>
+    <div class="field"><label>新密码</label><input type="password" id="newPwd" placeholder="至少 6 位"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('pwdMask')">取消</button>
+      <button class="btn btn-primary" onclick="savePassword()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+const token = () => localStorage.getItem('elderly_token') || '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+
+async function api(method, path, body) {
+  const headers = {'Content-Type': 'application/json'};
+  const t = token();
+  if (t) headers['Authorization'] = 'Bearer ' + t;
+  const resp = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await resp.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+  if (!resp.ok) throw new ApiError(data.error || ('请求失败 HTTP ' + resp.status), resp.status);
+  return data;
+}
+
+function toast(msg, type) {
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .25s'; el.style.opacity = '0'; }, 2200);
+  setTimeout(() => el.remove(), 2500);
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function handleErr(e, fallback) {
+  if (e && (e.status === 401 || e.status === 403)) {
+    localStorage.removeItem('elderly_token');
+    localStorage.removeItem('elderly_role');
+    location.href = '/';
+  } else {
+    toast((e && e.message) || fallback || '出错了', 'bad');
+  }
+}
+
+function logout() {
+  localStorage.removeItem('elderly_token');
+  localStorage.removeItem('elderly_username');
+  localStorage.removeItem('elderly_role');
+  location.href = '/';
+}
+
+function enterMain() {
+  document.getElementById('mainView').style.display = '';
+  document.getElementById('whoName').textContent = localStorage.getItem('elderly_username') || '';
+  switchTab('users');
+  loadStats();
+}
+
+// 进入时：未登录或非管理员都回唯一登录页
+if (!token() || (localStorage.getItem('elderly_role') || 'user') !== 'admin') { location.href = '/'; }
+else { enterMain(); }
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  ['users','elders','logs','feedback'].forEach(n => {
+    document.getElementById('panel-' + n).style.display = (n === name) ? '' : 'none';
+  });
+  if (name === 'users') loadUsers();
+  else if (name === 'elders') loadElders();
+  else if (name === 'logs') { drawLogsShell(); loadLogs('all'); }
+  else if (name === 'feedback') loadFeedback();
+}
+
+/* ---------- 概览数字 ---------- */
+async function loadStats() {
+  try {
+    const [users, elders, feedback] = await Promise.all([
+      api('GET', '/admin/users'),
+      api('GET', '/admin/elders'),
+      api('GET', '/admin/feedback')
+    ]);
+    document.getElementById('statUsers').textContent = users.length;
+    document.getElementById('statElders').textContent = elders.length;
+    document.getElementById('statFeedback').textContent = feedback.length;
+    const crashes = await api('GET', '/admin/logs?level=crash&limit=1000');
+    document.getElementById('statCrashes').textContent = crashes.length;
+  } catch (e) { /* 概览失败不影响使用 */ }
+}
+
+/* ---------- 用户账号 ---------- */
+async function loadUsers() {
+  const box = document.getElementById('panel-users');
+  try {
+    const rows = await api('GET', '/admin/users');
+    if (!rows.length) { box.innerHTML = '<div class="card empty">暂无用户</div>'; return; }
+    box.innerHTML = `<div class="card table-scroll"><table>
+      <thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>绑定老人数</th><th>注册时间</th></tr></thead>
+      <tbody>${rows.map(u => `<tr>
+        <td>${u.id}</td>
+        <td><b>${esc(u.username)}</b></td>
+        <td><span class="badge ${u.role}">${u.role === 'admin' ? '管理员' : '用户'}</span></td>
+        <td>${u.elder_count}</td>
+        <td>${fmtTime(u.created_at)}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } catch (e) { handleErr(e, '加载失败'); box.innerHTML = '<div class="card empty">加载失败</div>'; }
+}
+
+/* ---------- 绑定老人 ---------- */
+async function loadElders() {
+  const box = document.getElementById('panel-elders');
+  try {
+    const rows = await api('GET', '/admin/elders');
+    if (!rows.length) { box.innerHTML = '<div class="card empty">暂无老人</div>'; return; }
+    box.innerHTML = `<div class="card table-scroll"><table>
+      <thead><tr><th>ID</th><th>老人</th><th>创建者</th><th>子女成员</th><th>绑定码</th><th>状态</th><th>创建时间</th></tr></thead>
+      <tbody>${rows.map(e => `<tr>
+        <td>${e.id}</td>
+        <td><b>${esc(e.name)}</b></td>
+        <td>${esc(e.owner || '')}</td>
+        <td>${esc(e.members || '')}${e.member_count > 1 ? '（' + e.member_count + '人）' : ''}</td>
+        <td style="font-variant-numeric:tabular-nums;letter-spacing:1px">${esc(e.bind_code)}</td>
+        <td><span class="badge ${e.bound ? 'bound' : 'unbound'}">${e.bound ? '已绑定' : '未绑定'}</span></td>
+        <td>${fmtTime(e.created_at)}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } catch (e) { handleErr(e, '加载失败'); box.innerHTML = '<div class="card empty">加载失败</div>'; }
+}
+
+/* ---------- 运行日志 ---------- */
+let logLevel = 'all';
+let autoTimer = null;
+function drawLogsShell() {
+  const box = document.getElementById('panel-logs');
+  box.innerHTML = `
+    <div class="toolbar">
+      <button class="filter active" data-lv="all" onclick="setLevel('all')">全部</button>
+      <button class="filter" data-lv="info" onclick="setLevel('info')">信息</button>
+      <button class="filter" data-lv="warn" onclick="setLevel('warn')">警告</button>
+      <button class="filter" data-lv="error" onclick="setLevel('error')">错误</button>
+      <button class="filter" data-lv="crash" onclick="setLevel('crash')">崩溃</button>
+      <button class="btn btn-ghost btn-sm" onclick="loadLogs(logLevel)">刷新</button>
+      <label class="auto"><input type="checkbox" id="autoLogs" onchange="toggleAuto()"> 每 10 秒自动刷新</label>
+    </div>
+    <div id="log-list"></div>`;
+}
+function setLevel(lv) {
+  logLevel = lv;
+  document.querySelectorAll('#panel-logs .filter').forEach(b => b.classList.toggle('active', b.dataset.lv === lv));
+  loadLogs(lv);
+}
+async function loadLogs(level) {
+  const box = document.getElementById('log-list');
+  if (!box) return;
+  let path = '/admin/logs?limit=300';
+  if (level && level !== 'all') path += '&level=' + level;
+  try {
+    const rows = await api('GET', path);
+    renderLogs(box, rows);
+  } catch (e) { handleErr(e, '加载失败'); box.innerHTML = '<div class="empty">加载失败</div>'; }
+}
+const LEVEL_NAME = { info:'信息', warn:'警告', error:'错误', crash:'崩溃' };
+function renderLogs(box, rows) {
+  if (!rows.length) { box.innerHTML = '<div class="card empty">暂无日志</div>'; return; }
+  box.innerHTML = rows.map(r => `
+    <div class="log ${esc(r.level)}">
+      <div class="head">
+        <span class="badge ${esc(r.level)}">${LEVEL_NAME[r.level] || esc(r.level)}</span>
+        <span class="tag">${esc(r.tag)}${r.elder_name ? ' · ' + esc(r.elder_name) : ''}</span>
+        <span class="time">${fmtTime(r.created_at)}</span>
+      </div>
+      <div class="msg">${esc(r.message)}</div>
+    </div>`).join('');
+}
+function toggleAuto() {
+  const on = document.getElementById('autoLogs').checked;
+  stopAuto();
+  if (on) autoTimer = setInterval(() => loadLogs(logLevel), 10000);
+}
+function stopAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
+
+/* ---------- Bug 反馈 ---------- */
+async function loadFeedback() {
+  const box = document.getElementById('panel-feedback');
+  try {
+    const rows = await api('GET', '/admin/feedback');
+    if (!rows.length) { box.innerHTML = '<div class="card empty">暂无反馈</div>'; return; }
+    box.innerHTML = rows.map(f => {
+      const src = f.source === 'app' ? 'App' : '网站';
+      const who = f.source === 'app'
+        ? (f.elder_name ? '老人：' + f.elder_name : '')
+        : (f.user_name ? '用户：' + f.user_name : '');
+      return `<div class="fb">
+        <div class="head">
+          <span class="src ${esc(f.source)}">${src}</span>
+          <span class="meta">${esc(who)}</span>
+          <span class="time">${fmtTime(f.created_at)}</span>
+        </div>
+        <div class="content">${esc(f.content)}</div>
+      </div>`;
+    }).join('');
+  } catch (e) { handleErr(e, '加载失败'); box.innerHTML = '<div class="card empty">加载失败</div>'; }
+}
+
+/* ---------- 修改密码 ---------- */
+function openPassword() {
+  document.getElementById('oldPwd').value = '';
+  document.getElementById('newPwd').value = '';
+  document.getElementById('pwdMask').style.display = 'flex';
+}
+async function savePassword() {
+  const oldPwd = document.getElementById('oldPwd').value;
+  const newPwd = document.getElementById('newPwd').value;
+  if (!oldPwd || !newPwd) { toast('请填写原密码和新密码'); return; }
+  if (newPwd.length < 6) { toast('新密码至少 6 位'); return; }
+  try {
+    await api('POST', '/password', { old_password: oldPwd, new_password: newPwd });
+    closeModal('pwdMask');
+    toast('密码已修改', 'ok');
+  } catch (e) { handleErr(e, '修改失败'); }
+}
+
+function fmtTime(ts) {
+  try { return new Date(ts).toLocaleString('zh-CN', { hour12: false }); } catch (e) { return ''; }
+}
+</script>
+</body>
+</html>

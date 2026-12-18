@@ -1,0 +1,16 @@
+.gradle/
+build/
+app/build/
+.kotlin/
+local.properties
+.idea/
+*.iml
+
+# 运行产物
+*.apk
+server/node_modules/
+server/elderly.db
+server/elderly.db-shm
+server/elderly.db-wal
+server/config.json
+.DS_Store

@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07c160">
+<title>老人微信助手 · 子女端</title>
+<style>
+  :root {
+    --brand:#07c160; --brand-dark:#05944b; --brand-soft:#e8f8ef;
+    --brand-grad:linear-gradient(135deg,#12cf6e 0%,#07c160 45%,#048a45 100%);
+    --danger:#f04438; --danger-soft:#fef3f2;
+    --bg:#f3f6f4; --card:#fff;
+    --text:#15201a; --text-2:#66756c; --text-3:#9aa8a0;
+    --border:#e8efea;
+    --radius:20px; --radius-sm:12px;
+    --shadow:0 10px 30px -8px rgba(16,60,38,.14), 0 2px 6px rgba(16,60,38,.05);
+    --shadow-lg:0 24px 60px -12px rgba(16,60,38,.24);
+    --ring:0 0 0 4px rgba(7,193,96,.15);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html { scroll-behavior:smooth; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Segoe UI",sans-serif;
+    background:
+      radial-gradient(900px 420px at 12% -10%, #d9f6e6 0%, transparent 60%),
+      radial-gradient(760px 380px at 100% 0%, #e4f1ec 0%, transparent 55%),
+      radial-gradient(circle at 50% 0, rgba(7,193,96,.05) 1px, transparent 1.4px) 0 0/22px 22px,
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text); min-height:100vh; padding:0 16px 80px;
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+  }
+  /* 首屏防闪：有 token 时先藏掉登录卡，等 JS 判定完再显示 */
+  .booting #authView { visibility:hidden; }
+  .wrap { max-width:860px; margin:0 auto; }
+
+  /* ---------- 通用 ---------- */
+  .card {
+    background:var(--card); border-radius:var(--radius); padding:22px;
+    box-shadow:var(--shadow); border:1px solid rgba(255,255,255,.85);
+    transition:transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s;
+  }
+  .rise { animation:rise .38s cubic-bezier(.2,.8,.3,1) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; border:none;
+    border-radius:var(--radius-sm); padding:12px 18px; cursor:pointer; font-size:15px; font-weight:600;
+    font-family:inherit; transition:transform .06s, box-shadow .18s, background .18s, filter .18s;
+    white-space:nowrap;
+  }
+  .btn:active { transform:translateY(1px) scale(.995); }
+  .btn-primary { background:var(--brand-grad); color:#fff; box-shadow:0 8px 18px -6px rgba(7,193,96,.55); }
+  .btn-primary:hover { filter:brightness(1.05); box-shadow:0 12px 24px -8px rgba(7,193,96,.7); }
+  .btn-ghost { background:#f1f5f2; color:#33443a; }
+  .btn-ghost:hover { background:#e7eee9; }
+  .btn-outline { background:#fff; color:var(--brand-dark); box-shadow:inset 0 0 0 1.5px rgba(7,193,96,.35); }
+  .btn-outline:hover { background:var(--brand-soft); }
+  .btn-danger { background:var(--danger-soft); color:var(--danger); }
+  .btn-danger:hover { background:#ffe4e1; }
+  .btn-sm { padding:8px 14px; font-size:13px; border-radius:10px; }
+  .btn-lg { padding:14px 22px; font-size:16px; border-radius:14px; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .muted { color:var(--text-2); font-size:13.5px; }
+  .empty { color:var(--text-3); font-size:14px; text-align:center; padding:44px 12px; }
+  .empty .emo { display:block; font-size:38px; margin-bottom:12px; opacity:.75; }
+
+  input[type=text], input[type=password], textarea {
+    width:100%; padding:13px 15px; font-size:15px; font-family:inherit;
+    border:1.5px solid var(--border); border-radius:var(--radius-sm);
+    background:#fafcfb; outline:none; transition:border-color .15s, box-shadow .15s, background .15s;
+  }
+  input:focus, textarea:focus { border-color:var(--brand); background:#fff; box-shadow:var(--ring); }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-size:13px; color:var(--text-2); margin:0 0 6px 2px; font-weight:600; }
+
+  /* ---------- 顶部 ---------- */
+  .topbar {
+    display:flex; align-items:center; gap:12px; padding:18px 2px 14px; margin-bottom:14px;
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(#f3f6f4 74%, rgba(243,246,244,0));
+    backdrop-filter:blur(6px);
+  }
+  .logo {
+    width:44px; height:44px; border-radius:14px; background:var(--brand-grad); flex:none;
+    display:flex; align-items:center; justify-content:center; font-size:22px; color:#fff;
+    box-shadow:0 8px 18px -6px rgba(7,193,96,.7);
+  }
+  .topbar h1 { font-size:19px; font-weight:800; letter-spacing:.3px; }
+  .topbar .tag { font-size:11.5px; color:var(--brand-dark); background:var(--brand-soft);
+                 padding:2px 8px; border-radius:999px; font-weight:700; margin-left:2px; vertical-align:2px; }
+  .topbar .spacer { flex:1; }
+  .who { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--text-2); }
+  .avatar {
+    width:30px; height:30px; border-radius:50%; background:var(--brand-soft); color:var(--brand-dark);
+    display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:13px;
+    box-shadow:inset 0 0 0 1.5px rgba(7,193,96,.2);
+  }
+  .icon-btn {
+    border:none; background:#fff; color:var(--text-2); height:36px; padding:0 14px; border-radius:11px;
+    cursor:pointer; font-size:13px; font-weight:700; font-family:inherit;
+    box-shadow:var(--shadow); display:inline-flex; align-items:center; justify-content:center;
+    transition:color .15s, transform .06s;
+  }
+  .icon-btn:hover { color:var(--brand-dark); }
+  .icon-btn:active { transform:translateY(1px); }
+
+  /* ---------- 登录 ---------- */
+  .auth-shell { max-width:900px; margin:0 auto; padding-top:6vh; }
+  .auth-card { display:grid; grid-template-columns:1.05fr 1fr; border-radius:26px; overflow:hidden;
+               box-shadow:var(--shadow-lg); background:#fff; }
+  .auth-art {
+    background:var(--brand-grad); color:#fff; padding:40px 36px; display:flex; flex-direction:column;
+    justify-content:space-between; position:relative; overflow:hidden;
+  }
+  .auth-art::after {
+    content:""; position:absolute; width:320px; height:320px; border-radius:50%;
+    background:rgba(255,255,255,.12); right:-110px; bottom:-130px;
+  }
+  .auth-art::before {
+    content:""; position:absolute; width:180px; height:180px; border-radius:50%;
+    background:rgba(255,255,255,.10); right:40px; top:-90px;
+  }
+  .auth-art .logo { box-shadow:none; background:rgba(255,255,255,.22); }
+  .auth-art h2 { font-size:25px; font-weight:800; margin:24px 0 10px; letter-spacing:.5px; }
+  .auth-art p { font-size:14px; line-height:1.8; color:rgba(255,255,255,.9); }
+  .auth-art ul { list-style:none; margin-top:20px; position:relative; z-index:1; }
+  .auth-art li { font-size:13.5px; color:rgba(255,255,255,.95); padding:7px 0; display:flex; gap:9px; align-items:center; }
+  .auth-art .art-svg { margin-top:10px; width:100%; max-width:230px; align-self:flex-end; position:relative; z-index:1; }
+  .auth-form { padding:44px 38px; display:flex; flex-direction:column; justify-content:center; }
+  .auth-form h3 { font-size:21px; font-weight:800; margin-bottom:6px; }
+  .auth-form .sub { color:var(--text-2); font-size:13.5px; margin-bottom:24px; }
+  .err { color:var(--danger); font-size:13.5px; min-height:20px; margin-top:10px; }
+  .auth-foot { text-align:center; color:var(--text-3); font-size:12.5px; margin-top:22px; }
+  @media (max-width:780px) {
+    .auth-shell { padding-top:20px; }
+    .auth-card { grid-template-columns:1fr; border-radius:22px; }
+    .auth-art { padding:26px 24px; }
+    .auth-art h2 { font-size:20px; margin:14px 0 6px; }
+    .auth-art ul, .auth-art .art-svg { display:none; }
+    .auth-form { padding:26px 22px 30px; }
+  }
+
+  /* ---------- 主界面 ---------- */
+  .hero {
+    position:relative; overflow:hidden;
+    background:linear-gradient(120deg,#ffffff 0%, #f3fdf8 55%, #eafaf1 100%);
+    border-radius:24px; padding:26px 26px 24px; box-shadow:var(--shadow);
+    border:1px solid rgba(255,255,255,.9); margin-bottom:22px;
+    display:grid; grid-template-columns:1.25fr .75fr; gap:18px; align-items:center;
+  }
+  .hero::after {
+    content:""; position:absolute; width:260px; height:260px; border-radius:50%;
+    background:radial-gradient(circle, rgba(7,193,96,.10), transparent 70%);
+    right:-60px; top:-80px; pointer-events:none;
+  }
+  .hero h2 { font-size:21px; font-weight:800; letter-spacing:.3px; }
+  .hero .lead { font-size:13.5px; color:var(--text-2); line-height:1.8; margin:8px 0 18px; max-width:420px; }
+  .hero .acts { display:flex; gap:10px; flex-wrap:wrap; }
+  .hero-art { width:100%; max-width:240px; justify-self:end; }
+  @media (max-width:720px) {
+    .hero { grid-template-columns:1fr; padding:22px; }
+    .hero-art { display:none; }
+  }
+
+  .features { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:24px; }
+  .feature {
+    display:flex; gap:12px; align-items:flex-start; background:#fff; border-radius:16px; padding:15px 16px;
+    box-shadow:var(--shadow); border:1px solid rgba(255,255,255,.9);
+    transition:transform .18s, box-shadow .18s;
+  }
+  .feature:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+  .feature .fic {
+    width:38px; height:38px; border-radius:12px; flex:none; font-size:18px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .feature .fic.a { background:#e8f8ef; }
+  .feature .fic.b { background:#eef3ff; }
+  .feature .fic.c { background:#fff4e6; }
+  .feature b { font-size:13.5px; display:block; margin-bottom:2px; }
+  .feature span { font-size:12px; color:var(--text-2); line-height:1.55; }
+  @media (max-width:720px) { .features { grid-template-columns:1fr; } }
+
+  .section-title { display:flex; align-items:center; gap:10px; margin:4px 0 14px; }
+  .section-title h3 { font-size:16px; font-weight:800; }
+  .section-title .count {
+    font-size:12px; color:var(--brand-dark); background:var(--brand-soft);
+    padding:2px 9px; border-radius:999px; font-weight:700;
+  }
+  .section-title .line { flex:1; height:1px; background:linear-gradient(90deg,var(--border),transparent); }
+
+  .elder-card { position:relative; margin-bottom:16px; overflow:hidden; }
+  .elder-card::before {
+    content:""; position:absolute; left:0; right:0; top:0; height:3px;
+    background:linear-gradient(90deg,#12cf6e,#07c160,#bfe9d3);
+  }
+  .elder-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+  .elder-head { display:flex; align-items:center; gap:12px; }
+  .elder-avatar {
+    width:48px; height:48px; border-radius:16px; flex:none; font-size:20px; font-weight:800;
+    background:linear-gradient(135deg,#e9fbf1,#d3f3e2); color:var(--brand-dark);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 14px -8px rgba(7,193,96,.8);
+  }
+  .elder-name { font-size:18px; font-weight:800; }
+  .badges { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .badge {
+    display:inline-flex; align-items:center; gap:4px; font-size:11.5px; padding:3px 10px;
+    border-radius:999px; font-weight:700;
+  }
+  .badge.mine { background:var(--brand-soft); color:var(--brand-dark); }
+  .badge.shared { background:#eef1f8; color:#5a6b96; }
+  .badge.members { background:#fff5e6; color:#a56a12; }
+  .badge.alert { background:#fee4e2; color:#b42318; }
+  .badge.alert-soft { background:#fff4d6; color:#8a6200; }
+  .btn-link { text-decoration:none; }
+
+  .codebox {
+    margin-top:16px; background:linear-gradient(135deg,#f7fdf9,#eefaf3);
+    border:1.5px dashed rgba(7,193,96,.38); border-radius:16px; padding:14px 16px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap; position:relative; overflow:hidden;
+  }
+  .codebox::before {
+    content:"绑定码"; position:absolute; right:-6px; bottom:-14px; font-size:60px; font-weight:900;
+    color:rgba(7,193,96,.05); letter-spacing:2px; pointer-events:none;
+  }
+  .codebox .lbl { font-size:12.5px; color:var(--text-2); }
+  .codebox .code {
+    font-size:28px; font-weight:800; letter-spacing:8px; color:var(--brand-dark);
+    font-variant-numeric:tabular-nums; line-height:1.25; font-family:ui-monospace,Menlo,Consolas,monospace;
+  }
+  .codebox .spacer { flex:1; }
+  .elder-actions { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+
+  .panel { border-top:1px dashed var(--border); margin-top:18px; padding-top:18px; animation:rise .3s both; }
+  .panel h3 { font-size:14.5px; margin-bottom:10px; color:#33443a; font-weight:800; }
+  .panel .hint { font-size:12.5px; color:var(--text-3); font-weight:500; margin-top:4px; line-height:1.7; }
+
+  .rel-head { display:flex; gap:8px; margin-bottom:8px; color:var(--text-3); font-size:12px; padding:0 2px; }
+  .rel-head span { flex:1; }
+  .rel-head .del { flex:none; width:52px; }
+  .rel-row { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
+  .rel-row input { padding:10px 12px; font-size:14px; }
+
+  .msg { padding:11px 14px; border-radius:14px; margin-bottom:9px; font-size:14px; line-height:1.65; max-width:88%; }
+  .msg.user { background:linear-gradient(135deg,#e9f9f0,#ddf5e8); margin-left:auto; border-bottom-right-radius:5px; }
+  .msg.assistant { background:#f4f6f5; border-bottom-left-radius:5px; }
+  .msg.chat { box-shadow:inset 3px 0 0 var(--brand); }
+  .msg .role { font-size:11.5px; font-weight:800; color:var(--text-3); display:block; margin-bottom:3px; }
+  .msg .time { color:var(--text-3); font-size:11.5px; margin-top:5px; display:block; }
+
+  .tabs-inline { display:inline-flex; background:#eef2ef; border-radius:999px; padding:3px; margin:2px 0 14px; }
+  .tabs-inline button {
+    border:none; background:transparent; padding:7px 18px; border-radius:999px; cursor:pointer;
+    font-size:13.5px; font-weight:700; color:var(--text-2); font-family:inherit; transition:all .18s;
+  }
+  .tabs-inline button.active { background:#fff; color:var(--brand-dark); box-shadow:0 2px 8px rgba(16,60,38,.10); }
+
+  .site-foot { text-align:center; color:var(--text-3); font-size:12px; margin-top:28px; line-height:2; }
+
+/* ---------- 本周总结 ---------- */
+  .week-range { font-size:12px; color:var(--text-3); font-weight:600; margin-left:6px; }
+  .wsum {
+    display:flex; gap:10px; align-items:flex-start;
+    background:linear-gradient(135deg,#f4fdf8,#eef9f3); border:1px solid rgba(7,193,96,.22);
+    border-radius:14px; padding:13px 15px; margin-top:12px;
+    font-size:13.5px; line-height:1.8; color:#284935;
+  }
+  .wsum .ic { flex:none; font-size:16px; line-height:1.6; }
+  .wsum .tag { display:inline-block; font-size:11px; font-weight:800; color:var(--brand-dark);
+               background:#fff; padding:1px 8px; border-radius:999px; margin-right:6px; box-shadow:0 1px 3px rgba(16,60,38,.1); }
+  .wstats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0 18px; }
+  .wstat {
+    background:linear-gradient(160deg,#f7fdf9,#eefaf3); border-radius:14px; padding:12px 10px; text-align:center;
+    border:1px solid rgba(7,193,96,.14);
+  }
+  .wstat b { display:block; font-size:22px; font-weight:800; color:var(--brand-dark); font-variant-numeric:tabular-nums; }
+  .wstat span { font-size:11.5px; color:var(--text-2); }
+  .wsec { font-size:13px; font-weight:800; color:#33443a; margin:16px 0 10px; }
+  .wrow { display:flex; align-items:center; gap:10px; margin-bottom:9px; }
+  .wrow .wtext { flex:0 0 40%; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wrow .wbar { flex:1; height:8px; background:#eef2ef; border-radius:999px; overflow:hidden; }
+  .wrow .wbar i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#12cf6e,#07c160); }
+  .wrow .wnum { flex:none; width:46px; text-align:right; font-size:12.5px; color:var(--text-2); font-variant-numeric:tabular-nums; }
+  .topics { display:flex; flex-wrap:wrap; gap:8px; }
+  .topic {
+    font-size:12.5px; font-weight:700; color:var(--brand-dark); background:var(--brand-soft);
+    padding:6px 12px; border-radius:999px;
+  }
+  .topic.alt { color:#5a6b96; background:#eef1f8; }
+  .topic.alt2 { color:#a56a12; background:#fff5e6; }
+  .topic.alt3 { color:#8a63d2; background:#f3eefb; }
+  .quotes { display:flex; flex-direction:column; gap:8px; }
+  .week-actions { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .sv-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+  .sv-card { background:#f7fdf9; border:1px solid rgba(7,193,96,.16); border-radius:14px; padding:14px 16px; }
+  .sv-card b { font-size:13.5px; color:#33443A; }
+  .sv-score { font-size:13.5px; color:#33443A; margin-top:8px; }
+  .sv-score span { font-weight:800; color:var(--brand-dark); font-size:16px; }
+  @media (max-width:520px) { .sv-grid { grid-template-columns:1fr; } }
+  .prog-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed var(--border); }
+  .prog-row:last-child { border-bottom:none; }
+  .prog-name { flex:1; font-size:13.5px; }
+  .prog-lv { font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:999px; }
+  .prog-lv.l3 { background:var(--brand-soft); color:var(--brand-dark); }
+  .prog-lv.l2 { background:#fff5e6; color:#a56a12; }
+  .prog-lv.l1 { background:#eef1f8; color:#5a6b96; }
+  .prog-num { font-size:12px; color:var(--text-3); width:118px; text-align:right; }
+  .wprog-row { display:flex; align-items:center; gap:8px; padding:6px 0; font-size:13px; }
+  .wprog-row .wname { flex:1; }
+  .wprog-note { font-size:12px; color:var(--text-3); }
+  .quote {
+    font-size:13px; color:#3f4a43; background:#f6f8f7; border-left:3px solid #bfe9d3;
+    padding:9px 12px; border-radius:0 10px 10px 0;
+  }
+  @media (max-width:520px) { .wstats { grid-template-columns:repeat(2,1fr); } .wrow .wtext { flex-basis:46%; } }
+
+  /* ---------- 管理员落地页 ---------- */
+  .admin-landing { max-width:900px; margin:0 auto; padding-top:7vh; }
+  .landing-card {
+    background:#fff; border-radius:26px; padding:38px; box-shadow:var(--shadow-lg);
+    border:1px solid rgba(255,255,255,.9);
+  }
+  .landing-card .who-row { display:flex; align-items:center; gap:14px; margin-bottom:8px; }
+  .landing-card h2 { font-size:22px; font-weight:800; }
+  .landing-card .lead { color:var(--text-2); font-size:14px; margin:6px 0 26px; line-height:1.8; }
+  .nav-tiles { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .nav-tile {
+    border:1px solid var(--border); border-radius:18px; padding:20px; cursor:pointer; background:#fff;
+    text-align:left; font-family:inherit; transition:transform .18s, box-shadow .18s, border-color .18s;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .nav-tile:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); border-color:rgba(7,193,96,.4); }
+  .nav-tile .nte { font-size:26px; }
+  .nav-tile b { font-size:15px; }
+  .nav-tile span { font-size:12.5px; color:var(--text-2); }
+  .nav-tile .go { margin-top:8px; font-size:12.5px; font-weight:800; color:var(--brand-dark); }
+  @media (max-width:640px) { .nav-tiles { grid-template-columns:1fr; } .landing-card { padding:26px; } }
+
+  /* ---------- FAB & 弹窗 ---------- */
+  .fab {
+    position:fixed; right:20px; bottom:22px; height:54px; padding:0 20px 0 16px; border-radius:999px;
+    background:#fff; color:var(--danger); font-size:14px; font-weight:800; border:none; cursor:pointer;
+    box-shadow:0 14px 30px -10px rgba(240,68,56,.45), 0 2px 8px rgba(0,0,0,.06);
+    display:flex; align-items:center; gap:8px; z-index:50; transition:transform .08s, box-shadow .2s;
+  }
+  .fab:hover { box-shadow:0 18px 36px -10px rgba(240,68,56,.55); }
+  .fab:active { transform:scale(.97); }
+  .fab.hidden { display:none; }
+
+  .mask {
+    position:fixed; inset:0; background:rgba(15,30,22,.45); backdrop-filter:blur(3px);
+    z-index:60; display:flex; align-items:center; justify-content:center; padding:20px;
+    animation:fade .18s both;
+  }
+  @keyframes fade { from { opacity:0; } to { opacity:1; } }
+  .modal {
+    background:#fff; border-radius:22px; padding:24px; width:100%; max-width:440px;
+    box-shadow:var(--shadow-lg); animation:pop .22s cubic-bezier(.2,.9,.3,1.2) both;
+  }
+  @keyframes pop { from { opacity:0; transform:scale(.96) translateY(8px); } to { opacity:1; transform:none; } }
+  .modal h3 { font-size:17px; font-weight:800; margin-bottom:6px; }
+  .modal .desc { font-size:13px; color:var(--text-2); margin-bottom:16px; line-height:1.7; }
+  .modal textarea { min-height:96px; resize:vertical; }
+  .modal-actions { display:flex; gap:10px; margin-top:18px; }
+  .modal-actions .btn { flex:1; }
+
+  /* ---------- Toast ---------- */
+  #toasts { position:fixed; left:50%; top:22px; transform:translateX(-50%); z-index:99; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; }
+  .toast {
+    background:rgba(21,32,26,.94); color:#fff; padding:11px 20px; border-radius:999px; font-size:14px; font-weight:600;
+    box-shadow:0 12px 30px -8px rgba(0,0,0,.35); animation:toastIn .25s both; max-width:88vw; text-align:center;
+  }
+  .toast.ok { background:rgba(5,148,75,.96); }
+  .toast.bad { background:rgba(214,49,38,.96); }
+  @keyframes toastIn { from { opacity:0; transform:translateY(-10px) scale(.96); } to { opacity:1; transform:none; } }
+
+  @media (max-width:520px) {
+    body { padding:0 12px 64px; }
+    .card { padding:18px; }
+    .codebox .code { font-size:23px; letter-spacing:5px; }
+    .topbar { padding:14px 2px 10px; }
+    .topbar h1 { font-size:17px; }
+    .who span:not(.avatar) { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<script>if (localStorage.getItem('elderly_token')) document.documentElement.classList.add('booting');</script>
+
+<div id="toasts"></div>
+
+<!-- ================= 登录 / 注册 ================= -->
+<div id="authView" class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-art">
+      <div>
+        <div class="logo">💬</div>
+        <h2>老人微信助手</h2>
+        <p>让长辈一句话搞定微信。<br>子女在这里配置，老人只管跟着做。</p>
+      </div>
+      <ul>
+        <li>✅ 一句话引导，不用记菜单</li>
+        <li>✅ 关系映射：说「儿子」就懂是谁</li>
+        <li>✅ 聊天记录随时查看，包括陪聊</li>
+        <li>✅ 金额相关只引导，绝不代点</li>
+      </ul>
+      <svg class="art-svg" viewBox="0 0 220 140" fill="none" aria-hidden="true">
+        <rect x="60" y="10" width="92" height="128" rx="16" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+        <rect x="72" y="30" width="52" height="12" rx="6" fill="rgba(255,255,255,.45)"/>
+        <rect x="72" y="50" width="66" height="12" rx="6" fill="#fff"/>
+        <rect x="72" y="70" width="44" height="12" rx="6" fill="rgba(255,255,255,.45)"/>
+        <rect x="72" y="90" width="58" height="12" rx="6" fill="rgba(255,255,255,.45)"/>
+        <circle cx="106" cy="120" r="7" fill="#fff"/>
+        <path d="M158 52 l20 14 -20 14 z" fill="#ffd7d4"/>
+        <circle cx="40" cy="40" r="13" fill="rgba(255,255,255,.22)"/>
+        <path d="M35 41 l4 4 7 -8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="auth-form">
+      <h3>子女端登录</h3>
+      <div class="sub">用账号登录，或直接注册一个</div>
+      <div class="field">
+        <label>用户名</label>
+        <input type="text" id="username" placeholder="请输入用户名" autocomplete="username">
+      </div>
+      <div class="field">
+        <label>密码</label>
+        <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password"
+               onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn btn-primary btn-lg" style="flex:1.4" onclick="doLogin()">登 录</button>
+        <button class="btn btn-ghost btn-lg" style="flex:1" onclick="doRegister()">注册</button>
+      </div>
+      <div class="err" id="authErr"></div>
+      <div class="auth-foot">老人端在 App 里输入绑定码即可绑定，无需账号密码</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 管理员落地页 ================= -->
+<div id="adminLanding" class="admin-landing" style="display:none">
+  <div class="landing-card">
+    <div class="who-row">
+      <div class="logo">🛠️</div>
+      <div>
+        <h2>管理员，欢迎回来</h2>
+        <div class="muted" id="adminWho">admin</div>
+      </div>
+    </div>
+    <div class="lead">管理员账号不参与「子女配置老人」的日常流程。去后台查看用户、老人绑定、运行日志和反馈，或者回主站用子女账号登录。</div>
+    <div class="nav-tiles">
+      <button class="nav-tile" onclick="location.href='/admin.html'">
+        <span class="nte">🛠️</span>
+        <b>管理后台</b>
+        <span>用户账号 · 绑定老人 · 运行日志 · Bug 反馈</span>
+        <span class="go">进入 →</span>
+      </button>
+      <button class="nav-tile" onclick="location.href='/logs.html'">
+        <span class="nte">📜</span>
+        <b>运行日志</b>
+        <span>按老人查看运行与崩溃日志，可自动刷新</span>
+        <span class="go">进入 →</span>
+      </button>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn btn-ghost btn-sm" onclick="openPassword()">修改密码</button>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">退出登录</button>
+    </div>
+  </div>
+  <div class="site-foot">用子女账号登录请先退出当前管理员账号</div>
+</div>
+
+<!-- ================= 主界面 ================= -->
+<div id="mainView" class="wrap" style="display:none">
+  <div class="topbar">
+    <div class="logo">💬</div>
+    <h1>老人微信助手</h1>
+    <span class="tag">子女端</span>
+    <div class="spacer"></div>
+    <div class="who">
+      <span class="avatar" id="whoAvatar">?</span>
+      <span id="whoName"></span>
+    </div>
+    <button class="icon-btn" onclick="openPassword()">修改密码</button>
+    <button class="icon-btn" onclick="logout()">退出</button>
+  </div>
+
+  <div class="hero rise">
+    <div>
+      <h2>我的老人</h2>
+      <div class="lead">添加老人后会生成一个 6 位绑定码，让老人在 App 里输一次即可。多位子女可以用「加入已有老人」共享同一位老人，配置和记录实时同步。</div>
+      <div class="acts">
+        <button class="btn btn-primary btn-lg" onclick="openCreate()">＋ 添加老人</button>
+        <button class="btn btn-outline btn-lg" onclick="openJoin()">加入已有老人</button>
+      </div>
+    </div>
+    <svg class="hero-art" viewBox="0 0 240 170" fill="none" aria-hidden="true">
+      <circle cx="128" cy="86" r="72" fill="#e8f8ef"/>
+      <rect x="78" y="18" width="100" height="140" rx="16" fill="#fff" stroke="#c6ecd9" stroke-width="2"/>
+      <rect x="90" y="36" width="52" height="13" rx="6.5" fill="#eef2ef"/>
+      <rect x="90" y="57" width="70" height="13" rx="6.5" fill="#07c160"/>
+      <rect x="90" y="78" width="46" height="13" rx="6.5" fill="#eef2ef"/>
+      <rect x="90" y="99" width="62" height="13" rx="6.5" fill="#eef2ef"/>
+      <circle cx="128" cy="136" r="7" fill="#07c160"/>
+      <path d="M188 48 l22 15 -22 15 z" fill="#f04438"/>
+      <circle cx="48" cy="54" r="15" fill="#fff" stroke="#c6ecd9" stroke-width="2"/>
+      <path d="M42 54 l4.5 4.5 8 -9" stroke="#07c160" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="196" cy="118" r="12" fill="#fff5e6"/>
+      <path d="M196 111 c-3-4-9-2-9 3 0 4 6 7 9 9 3-2 9-5 9-9 0-5-6-7-9-3z" fill="#f0a35e"/>
+    </svg>
+  </div>
+
+  <div class="features">
+    <div class="feature">
+      <div class="fic a">🗣️</div>
+      <div><b>一句话就够</b><span>不用记菜单，说出想做的事</span></div>
+    </div>
+    <div class="feature">
+      <div class="fic b">🛡️</div>
+      <div><b>安全边界</b><span>红包转账只引导，绝不代点</span></div>
+    </div>
+    <div class="feature">
+      <div class="fic c">💬</div>
+      <div><b>AI 陪聊</b><span>空闲时陪长辈说说话</span></div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <h3>老人列表</h3>
+    <span class="count" id="elderCount">0</span>
+    <span class="line"></span>
+  </div>
+  <div id="elderList"></div>
+
+  <div class="site-foot">老人微信 AI 助手 · 子女端<br>配置与聊天记录实时同步到云端</div>
+</div>
+
+<!-- ================= 反馈 ================= -->
+<button class="fab hidden" id="fabFeedback" onclick="openFeedback()">📮 反馈</button>
+<div class="mask" id="fbMask" style="display:none">
+  <div class="modal">
+    <h3>反馈问题</h3>
+    <div class="desc">遇到问题或有建议都可以写在这里，会同步给开发者。</div>
+    <textarea id="fbText" placeholder="请描述遇到的问题…"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('fbMask')">取消</button>
+      <button class="btn btn-primary" onclick="sendFeedback()">提交反馈</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 添加老人 ================= -->
+<div class="mask" id="createMask" style="display:none">
+  <div class="modal">
+    <h3>添加老人</h3>
+    <div class="desc">填一个称呼即可，例如「爸爸」「妈妈」。</div>
+    <div class="field">
+      <label>老人称呼</label>
+      <input type="text" id="createName" placeholder="例如：爸爸" onkeydown="if(event.key==='Enter')createElder()">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('createMask')">取消</button>
+      <button class="btn btn-primary" onclick="createElder()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 加入老人 ================= -->
+<div class="mask" id="joinMask" style="display:none">
+  <div class="modal">
+    <h3>加入已有老人</h3>
+    <div class="desc">输入家人已创建老人的 6 位绑定码，加入后可以共同设置和查看。</div>
+    <div class="field">
+      <label>绑定码</label>
+      <input type="text" id="joinCode" inputmode="numeric" maxlength="6" placeholder="6 位数字"
+             style="letter-spacing:4px;font-size:20px;font-weight:700"
+             onkeydown="if(event.key==='Enter')joinElder()">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('joinMask')">取消</button>
+      <button class="btn btn-primary" onclick="joinElder()">加入</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 修改密码 ================= -->
+<div class="mask" id="pwdMask" style="display:none">
+  <div class="modal">
+    <h3>修改密码</h3>
+    <div class="desc">建议定期更换，尤其是默认管理员账号。</div>
+    <div class="field">
+      <label>原密码</label>
+      <input type="password" id="oldPwd" placeholder="请输入原密码">
+    </div>
+    <div class="field">
+      <label>新密码</label>
+      <input type="password" id="newPwd" placeholder="至少 6 位">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('pwdMask')">取消</button>
+      <button class="btn btn-primary" onclick="savePassword()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+const token = () => localStorage.getItem('elderly_token') || '';
+const role = () => localStorage.getItem('elderly_role') || 'user';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 请求 ---------- */
+class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+
+async function api(method, path, body) {
+  const headers = {'Content-Type': 'application/json'};
+  const t = token();
+  if (t) headers['Authorization'] = 'Bearer ' + t;
+  const resp = await fetch(API + path, {
+    method, headers,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const text = await resp.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+  if (!resp.ok) throw new ApiError(data.error || ('请求失败 HTTP ' + resp.status), resp.status);
+  return data;
+}
+
+/* 登录过期统一处理：回登录页，而不是页面一片空白 */
+function handleErr(e, fallback) {
+  if (e && e.status === 401) {
+    localStorage.removeItem('elderly_token');
+    localStorage.removeItem('elderly_username');
+    localStorage.removeItem('elderly_role');
+    showAuth();
+    toast('登录已过期，请重新登录', 'bad');
+  } else {
+    toast((e && e.message) || fallback || '出错了', 'bad');
+  }
+}
+
+/* ---------- Toast / 弹窗 ---------- */
+function toast(msg, type) {
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .25s, transform .25s'; el.style.opacity = '0'; el.style.transform = 'translateY(-8px)'; }, 2200);
+  setTimeout(() => el.remove(), 2500);
+}
+function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+document.querySelectorAll('.mask').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.style.display = 'none'; });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.mask').forEach(m => m.style.display = 'none');
+});
+
+/* ---------- 登录 / 注册 ---------- */
+function setErr(msg) { document.getElementById('authErr').textContent = msg || ''; }
+
+function afterLogin(d) {
+  localStorage.setItem('elderly_token', d.token);
+  localStorage.setItem('elderly_username', d.username);
+  localStorage.setItem('elderly_role', d.role || 'user');
+  if (d.role === 'admin') { location.href = '/admin.html'; return; }
+  enterMain();
+}
+
+async function doLogin() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  if (!username || !password) { setErr('请输入用户名和密码'); return; }
+  setErr('登录中…');
+  try {
+    const d = await api('POST', '/login', { username, password });
+    setErr('');
+    afterLogin(d);
+  } catch (e) { setErr(e.message); }
+}
+
+async function doRegister() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  if (!username || !password) { setErr('请输入用户名和密码'); return; }
+  if (password.length < 6) { setErr('密码至少 6 位'); return; }
+  setErr('注册中…');
+  try {
+    await api('POST', '/register', { username, password });
+    const d = await api('POST', '/login', { username, password });
+    setErr('');
+    afterLogin(d);
+  } catch (e) { setErr(e.message); }
+}
+
+function logout() {
+  localStorage.removeItem('elderly_token');
+  localStorage.removeItem('elderly_username');
+  localStorage.removeItem('elderly_role');
+  showAuth();
+}
+function showAuth() {
+  document.getElementById('mainView').style.display = 'none';
+  document.getElementById('adminLanding').style.display = 'none';
+  document.getElementById('authView').style.display = '';
+  document.getElementById('password').value = '';
+  document.getElementById('fabFeedback').classList.add('hidden');
+}
+
+function enterMain() {
+  document.documentElement.classList.remove('booting');
+  // 管理员不进入子女端页面：显示后台入口，避免重定向至 /admin.html 时短暂显示登录页
+  if (role() === 'admin') { showAdminLanding(); return; }
+  document.getElementById('authView').style.display = 'none';
+  document.getElementById('adminLanding').style.display = 'none';
+  document.getElementById('mainView').style.display = '';
+  document.getElementById('fabFeedback').classList.remove('hidden');
+  const name = localStorage.getItem('elderly_username') || '';
+  document.getElementById('whoName').textContent = name;
+  document.getElementById('whoAvatar').textContent = (name || '?').slice(0, 1).toUpperCase();
+  loadElders();
+}
+
+function showAdminLanding() {
+  document.getElementById('authView').style.display = 'none';
+  document.getElementById('mainView').style.display = 'none';
+  document.getElementById('adminLanding').style.display = '';
+  document.getElementById('fabFeedback').classList.add('hidden');
+  document.getElementById('adminWho').textContent =
+    '当前账号：' + (localStorage.getItem('elderly_username') || 'admin');
+}
+
+/* ---------- 老人列表 ---------- */
+let ELDERS = [];
+
+async function loadElders() {
+  const box = document.getElementById('elderList');
+  try {
+    ELDERS = await api('GET', '/elders');
+  } catch (e) { handleErr(e, '加载老人列表失败'); return; }
+  document.getElementById('elderCount').textContent = ELDERS.length;
+  if (!ELDERS.length) {
+    box.innerHTML = '<div class="card empty"><span class="emo">👵👴</span>还没有老人，点上面的「＋ 添加老人」创建一个吧</div>';
+    return;
+  }
+  box.innerHTML = ELDERS.map((e, i) => `
+    <div class="card elder-card rise" style="animation-delay:${i * 40}ms">
+      <div class="elder-head">
+        <div class="elder-avatar">${esc((e.name || '?').slice(0, 1))}</div>
+        <div>
+          <div class="elder-name">${esc(e.name)}</div>
+          <div class="badges">
+            ${e.creator ? '<span class="badge mine">👑 我创建的</span>' : '<span class="badge shared">🤝 共享</span>'}
+            ${e.member_count > 1 ? `<span class="badge members">👨‍👩‍👧 ${e.member_count} 位子女</span>` : ''}
+            ${e.crash_count_7d > 0
+              ? `<span class="badge alert">🔴 近 7 天 ${e.crash_count_7d} 次崩溃</span>`
+              : (e.error_count_7d > 0 ? `<span class="badge alert-soft">⚠️ 近 7 天 ${e.error_count_7d} 条异常</span>` : '')}
+          </div>
+        </div>
+      </div>
+      <div class="codebox">
+        <div>
+          <div class="lbl">绑定码 · 告诉老人在 App 里输入</div>
+          <div class="code">${esc(e.bind_code)}</div>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-outline btn-sm" data-copy="${esc(e.bind_code)}">📋 复制</button>
+      </div>
+      <div class="elder-actions">
+        <button class="btn btn-ghost btn-sm" data-week="${e.id}">📊 本周总结</button>
+        <button class="btn btn-ghost btn-sm" data-prog="${e.id}">📈 学习进度</button>
+        <button class="btn btn-ghost btn-sm" data-survey="${e.id}">📋 问卷</button>
+        <button class="btn btn-ghost btn-sm" data-rel="${e.id}">⚙️ 关系映射</button>
+        <button class="btn btn-ghost btn-sm" data-chat="${e.id}">💬 聊天记录</button>
+        ${(e.crash_count_7d > 0 || e.error_count_7d > 0) ? `<a class="btn btn-danger btn-sm btn-link" href="/logs.html" target="_blank">🔍 查看日志</a>` : ''}
+        ${e.creator ? `<button class="btn btn-danger btn-sm" data-del="${e.id}">删除</button>` : ''}
+      </div>
+      <div id="panel-week-${e.id}"></div>
+      <div id="panel-prog-${e.id}"></div>
+      <div id="panel-survey-${e.id}"></div>
+      <div id="panel-rel-${e.id}"></div>
+      <div id="panel-chat-${e.id}"></div>
+    </div>
+  `).join('');
+
+  // 用事件委托绑定，避免把名字拼进 onclick 字符串（名字里带引号会破坏脚本）
+  box.querySelectorAll('[data-copy]').forEach(b =>
+    b.addEventListener('click', () => copyCode(b.dataset.copy)));
+  box.querySelectorAll('[data-week]').forEach(b =>
+    b.addEventListener('click', () => togglePanel(+b.dataset.week, 'week')));
+  box.querySelectorAll('[data-prog]').forEach(b =>
+    b.addEventListener('click', () => togglePanel(+b.dataset.prog, 'prog')));
+  box.querySelectorAll('[data-survey]').forEach(b =>
+    b.addEventListener('click', () => togglePanel(+b.dataset.survey, 'survey')));
+  box.querySelectorAll('[data-rel]').forEach(b =>
+    b.addEventListener('click', () => togglePanel(+b.dataset.rel, 'rel')));
+  box.querySelectorAll('[data-chat]').forEach(b =>
+    b.addEventListener('click', () => togglePanel(+b.dataset.chat, 'chat')));
+  box.querySelectorAll('[data-del]').forEach(b =>
+    b.addEventListener('click', () => deleteElder(+b.dataset.del)));
+}
+
+/* 复制文本：https 下用 Clipboard API；当前站点是 http，Clipboard API 不可用，退回 textarea+execCommand */
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+function legacyCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+
+function copyCode(code) {
+  copyText(code).then(ok => toast(ok ? '绑定码已复制' : '复制失败，请手动记下：' + code, ok ? 'ok' : 'bad'));
+}
+
+function openCreate() {
+  document.getElementById('createName').value = '';
+  openModal('createMask');
+  setTimeout(() => document.getElementById('createName').focus(), 60);
+}
+
+async function createElder() {
+  const name = (document.getElementById('createName').value || '').trim();
+  if (!name) { toast('请填写老人称呼'); return; }
+  try {
+    const d = await api('POST', '/elders', { name });
+    closeModal('createMask');
+    toast('创建成功，绑定码 ' + d.bind_code, 'ok');
+    await loadElders();
+  } catch (e) { handleErr(e, '创建失败'); }
+}
+
+function openJoin() {
+  document.getElementById('joinCode').value = '';
+  openModal('joinMask');
+  setTimeout(() => document.getElementById('joinCode').focus(), 60);
+}
+
+async function joinElder() {
+  const code = (document.getElementById('joinCode').value || '').trim();
+  if (!code) { toast('请输入绑定码'); return; }
+  try {
+    const d = await api('POST', '/elders/join', { bind_code: code });
+    closeModal('joinMask');
+    toast('已加入老人「' + d.name + '」', 'ok');
+    await loadElders();
+  } catch (e) { handleErr(e, '加入失败'); }
+}
+
+async function deleteElder(id) {
+  const e = ELDERS.find(x => x.id === id);
+  const name = e ? e.name : '这位老人';
+  if (!confirm('确定删除老人「' + name + '」吗？\n\n会同时删除其关系映射、聊天记录、日志和反馈，且不可恢复。')) return;
+  try {
+    await api('DELETE', '/elders/' + id);
+    toast('已删除', 'ok');
+    await loadElders();
+  } catch (e) { handleErr(e, '删除失败'); }
+}
+
+/* ---------- 关系映射 ---------- */
+let REL_STATE = {};
+
+async function togglePanel(elderId, kind) {
+  const boxes = {
+    week: document.getElementById('panel-week-' + elderId),
+    prog: document.getElementById('panel-prog-' + elderId),
+    survey: document.getElementById('panel-survey-' + elderId),
+    rel: document.getElementById('panel-rel-' + elderId),
+    chat: document.getElementById('panel-chat-' + elderId),
+  };
+  const box = boxes[kind];
+  if (!box) return;
+  if (box.innerHTML) { box.innerHTML = ''; return; }   // 再点一次收起
+  Object.entries(boxes).forEach(([k, b]) => { if (k !== kind && b) b.innerHTML = ''; });
+
+  try {
+    if (kind === 'week') {
+      const d = await api('GET', '/elders/' + elderId + '/weekly?days=7');
+      WEEK_STATE[elderId] = d;
+      renderWeekly(elderId, d);
+    } else if (kind === 'prog') {
+      const rows = await api('GET', '/elders/' + elderId + '/progress');
+      renderProgress(elderId, rows);
+    } else if (kind === 'survey') {
+      const rows = await api('GET', '/elders/' + elderId + '/surveys');
+      renderSurveys(elderId, rows);
+    } else if (kind === 'rel') {
+      const rels = await api('GET', '/elders/' + elderId + '/relations');
+      renderRelations(elderId, rels);
+    } else {
+      const msgs = await api('GET', '/elders/' + elderId + '/messages');
+      renderMessages(elderId, box, msgs);
+    }
+  } catch (e) {
+    handleErr(e, kind === 'week' ? '读取本周总结失败' : kind === 'prog' ? '读取学习进度失败' : kind === 'survey' ? '读取问卷失败' : kind === 'rel' ? '读取关系映射失败' : '读取聊天记录失败');
+  }
+}
+
+/* ---------- 前后测问卷 ---------- */
+function renderSurveys(elderId, rows) {
+  const box = document.getElementById('panel-survey-' + elderId);
+  const list = rows || [];
+  const pre = list.find(r => r.stage === 'pre');
+  const post = list.find(r => r.stage === 'post');
+  if (!pre && !post) {
+    box.innerHTML = `<div class="panel">
+      <h3>前后测问卷（实验数据）</h3>
+      <div class="hint" style="margin-bottom:8px">老人在 App「设置 → 前后测问卷」里填写：使用前一次（前测）、使用后一次（后测）。</div>
+      <div class="empty">还没有填写问卷</div>
+    </div>`;
+    return;
+  }
+  const fmt = r => r ? new Date(r.created_at).toLocaleString('zh-CN', { hour12: false }) : '';
+  const cell = (label, r) => {
+    if (!r) return `<div class="sv-card"><b>${label}</b><div class="hint">尚未填写</div></div>`;
+    return `<div class="sv-card"><b>${label}</b>
+      <div class="sv-score">操作信心 <span>${r.confidence_total}/${r.confidence_max}</span></div>
+      <div class="sv-score">自我效能 GSES <span>${r.gses_total}/${r.gses_max}</span></div>
+      <div class="hint">${esc(fmt(r))}</div></div>`;
+  };
+  let diff = '';
+  if (pre && post) {
+    const dc = post.confidence_total - pre.confidence_total;
+    const dg = post.gses_total - pre.gses_total;
+    const sign = n => (n >= 0 ? '+' + n : '' + n);
+    diff = `<div class="wsum" style="margin-top:12px"><span class="ic">📈</span><div>前后测对比：操作信心 <b>${sign(dc)} 分</b>，自我效能 <b>${sign(dg)} 分</b></div></div>`;
+  }
+  box.innerHTML = `<div class="panel">
+    <h3>前后测问卷（实验数据）</h3>
+    <div class="sv-grid">${cell('使用前（前测）', pre)}${cell('使用后（后测）', post)}</div>
+    ${diff}
+    <div class="hint" style="margin-top:10px">操作信心 5 题（满分 25）· GSES 自我效能感 10 题（满分 40）。分数越高越好。</div>
+  </div>`;
+}
+
+/* ---------- 本周总结 ---------- */
+let WEEK_STATE = {};
+function fmtRange(from, to) {
+  const o = { month: '2-digit', day: '2-digit' };
+  try {
+    return new Date(from).toLocaleDateString('zh-CN', o) + ' ~ ' + new Date(to).toLocaleDateString('zh-CN', o);
+  } catch (e) { return '最近 7 天'; }
+}
+
+function renderWeekly(elderId, d) {
+  const box = document.getElementById('panel-week-' + elderId);
+  const reqs = d.top_requests || [];
+  const topics = d.top_topics || [];
+  const samples = d.chat_samples || [];
+  const maxReq = reqs.length ? reqs[0].count : 1;
+  const topicCls = ['', 'alt', 'alt2', 'alt3'];
+
+  if (!d.total) {
+    box.innerHTML = `<div class="panel">
+      <h3>本周总结 <span class="week-range">${esc(fmtRange(d.from, d.to))}</span></h3>
+      <div class="empty">这一周还没有使用记录</div>
+    </div>`;
+    return;
+  }
+
+  box.innerHTML = `
+    <div class="panel">
+      <h3>本周总结 <span class="week-range">${esc(fmtRange(d.from, d.to))}</span></h3>
+      ${d.summary ? `<div class="wsum"><span class="ic">✨</span><div><span class="tag">${d.summary_ai ? 'AI 小结' : '小结'}</span>${esc(d.summary)}</div></div>` : ''}
+      <div class="wstats">
+        <div class="wstat"><b>${d.guide_count}</b><span>次助手操作</span></div>
+        <div class="wstat"><b>${d.chat_count}</b><span>条陪聊</span></div>
+        <div class="wstat"><b>${d.active_days}</b><span>活跃天数</span></div>
+        <div class="wstat"><b>${d.total}</b><span>条记录</span></div>
+      </div>
+
+      <div class="wsec">最常让助手做的事</div>
+      ${reqs.length ? `<div class="wlist">${reqs.map(r => `
+        <div class="wrow">
+          <span class="wtext" title="${esc(r.text)}">${esc(r.text)}</span>
+          <span class="wbar"><i style="width:${Math.max(8, Math.round(r.count / maxReq * 100))}%"></i></span>
+          <span class="wnum">${r.count} 次</span>
+        </div>`).join('')}</div>`
+      : '<div class="empty" style="padding:14px 0">这周没有助手操作记录</div>'}
+
+      <div class="wsec">陪聊聊得最多</div>
+      ${topics.length ? `<div class="topics">${topics.map((t, i) =>
+        `<span class="topic ${topicCls[i] || ''}">${esc(t.name)} ×${t.count}</span>`).join('')}</div>`
+      : '<div class="empty" style="padding:14px 0">这周还没有陪聊记录</div>'}
+
+      ${(d.progress && d.progress.length) ? `
+        <div class="wsec">这周的学习变化</div>
+        ${d.progress.slice(0, 5).map(p => {
+          const lv = Math.max(1, Math.min(3, p.level || 1));
+          const lvName = { 1: 'L1 全引导', 2: 'L2 半引导', 3: 'L3 独立完成' }[lv];
+          const need = lv < 3 ? `再独立完成 ${Math.max(1, 3 - (p.streak || 0))} 次升级` : '已能独立完成';
+          const r = p.resets > 0 ? ` · 说“不会”退回 ${p.resets} 次` : '';
+          return `<div class="wprog-row"><span class="wname">${esc(p.name)}</span><span class="prog-lv l${lv}">${lvName}</span><span class="wprog-note">${need}${r}</span></div>`;
+        }).join('')}`
+      : ''}
+
+      ${(d.surveys && (d.surveys.pre || d.surveys.post)) ? `
+        <div class="wsec">前后测问卷</div>
+        <div class="sv-grid">
+          ${d.surveys.pre ? `<div class="sv-card"><b>前测 · 操作信心</b><div class="sv-score"><span>${d.surveys.pre.confidence_total}/${d.surveys.pre.confidence_max}</span></div><div class="hint">自我效能 ${d.surveys.pre.gses_total}/${d.surveys.pre.gses_max}</div></div>` : '<div class="sv-card"><b>前测</b><div class="hint">未填写</div></div>'}
+          ${d.surveys.post ? `<div class="sv-card"><b>后测 · 操作信心</b><div class="sv-score"><span>${d.surveys.post.confidence_total}/${d.surveys.post.confidence_max}</span></div><div class="hint">自我效能 ${d.surveys.post.gses_total}/${d.surveys.post.gses_max}</div></div>` : '<div class="sv-card"><b>后测</b><div class="hint">未填写</div></div>'}
+        </div>`
+      : ''}
+
+      ${samples.length ? `
+        <div class="wsec">最近说的几句</div>
+        <div class="quotes">${samples.map(t => `<div class="quote">「${esc(t)}」</div>`).join('')}</div>`
+      : ''}
+      <div class="week-actions">
+        <button class="btn btn-ghost btn-sm" data-copyweek>📋 复制总结</button>
+        <button class="btn btn-ghost btn-sm" data-csv>⬇ 导出 CSV</button>
+      </div>
+    </div>`;
+  box.querySelector('[data-copyweek]')?.addEventListener('click', () => copyWeekly(elderId));
+  box.querySelector('[data-csv]')?.addEventListener('click', () => exportCsv(elderId));
+}
+
+/* 本周总结的纯文本版（发到家庭群/复制给医生看都方便） */
+function weeklyText(elderId) {
+  const d = WEEK_STATE[elderId];
+  if (!d) return '';
+  const e = ELDERS.find(x => x.id === elderId);
+  const name = e ? e.name : '老人';
+  const lines = [];
+  lines.push(`【${name} · 本周总结】${fmtRange(d.from, d.to)}`);
+  if (d.summary) lines.push('小结：' + d.summary);
+  lines.push(`助手操作 ${d.guide_count} 次 · 陪聊 ${d.chat_count} 条 · 活跃 ${d.active_days} 天`);
+  if (d.top_requests && d.top_requests.length) {
+    lines.push('最常做：' + d.top_requests.map(r => `${r.text}（${r.count}次）`).join('、'));
+  }
+  if (d.top_topics && d.top_topics.length) {
+    lines.push('陪聊话题：' + d.top_topics.map(t => `${t.name}（${t.count}次）`).join('、'));
+  }
+  if (d.progress && d.progress.length) {
+    const parts = d.progress.slice(0, 5).map(p => {
+      const lvName = { 1: '全引导', 2: '半引导', 3: '独立完成' }[p.level] || '全引导';
+      return `${p.name}（${lvName}${p.resets > 0 ? '，退回' + p.resets + '次' : ''}）`;
+    });
+    lines.push('学习进度：' + parts.join('、'));
+  }
+  if (d.surveys && (d.surveys.pre || d.surveys.post)) {
+    const s = d.surveys;
+    lines.push('前后测：' + (s.pre ? `前测 信心${s.pre.confidence_total}/25 效能${s.pre.gses_total}/40` : '前测未填') + '；' +
+      (s.post ? `后测 信心${s.post.confidence_total}/25 效能${s.post.gses_total}/40` : '后测未填'));
+  }
+  if (d.chat_samples && d.chat_samples.length) {
+    lines.push('最近说的几句：' + d.chat_samples.join(' / '));
+  }
+  return lines.join('\n');
+}
+
+function copyWeekly(elderId) {
+  const text = weeklyText(elderId);
+  if (!text) { toast('还没有可复制的总结', 'bad'); return; }
+  copyText(text).then(ok => toast(ok ? '本周总结已复制' : '复制失败，请手动选择文字', ok ? 'ok' : 'bad'));
+}
+
+async function exportCsv(elderId) {
+  try {
+    const resp = await fetch(API + '/elders/' + elderId + '/messages.csv?days=7', {
+      headers: { 'Authorization': 'Bearer ' + token() }
+    });
+    if (!resp.ok) { toast('导出失败 HTTP ' + resp.status, 'bad'); return; }
+    const blob = await resp.blob();
+    const e = ELDERS.find(x => x.id === elderId);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (e ? e.name : 'elder') + '-最近7天记录.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('已开始下载 CSV', 'ok');
+  } catch (err) { toast('导出失败：' + (err.message || err), 'bad'); }
+}
+
+/* ---------- 学习进度 ---------- */
+function renderProgress(elderId, rows) {
+  const box = document.getElementById('panel-prog-' + elderId);
+  const list = rows || [];
+  if (!list.length) {
+    box.innerHTML = `<div class="panel">
+      <h3>学习进度</h3>
+      <div class="hint" style="margin-bottom:8px">老人每完成一个任务会记录一次：第一次全引导（箭头+语音），之后逐渐撤掉提示，直到独立完成。</div>
+      <div class="empty">还没有学习记录，等老人用过一次助手就会出现在这里</div>
+    </div>`;
+    return;
+  }
+  const lvText = { 1: 'L1 全引导', 2: 'L2 半引导', 3: 'L3 独立完成' };
+  const done = list.filter(r => r.level >= 3).length;
+  box.innerHTML = `<div class="panel">
+    <h3>学习进度</h3>
+    <div class="hint" style="margin-bottom:10px">每连续 3 次不用提示就完成 → 升一级（L1→L2→L3）；需要箭头提示 → 回到 L1；说「我还是不会」→ 重置回 L1。<b>已有 ${done} 个任务达到独立完成</b>。</div>
+    ${list.map(r => {
+      const lv = Math.max(1, Math.min(3, r.level || 1));
+      return `<div class="prog-row">
+        <span class="prog-name">${esc(r.task_name || r.task_key)}</span>
+        <span class="prog-lv l${lv}">${lvText[lv]}</span>
+        <span class="prog-num">成功 ${r.success} · 提示 ${r.fail}${r.resets ? ' · 重置 ' + r.resets : ''}</span>
+      </div>`;
+    }).join('')}
+    <div class="hint" style="margin-top:10px">提示次数 = 老人卡住时需要画箭头帮忙的次数；次数越少说明越熟练。</div>
+  </div>`;
+}
+
+function renderRelations(elderId, rels) {
+  const box = document.getElementById('panel-rel-' + elderId);
+  const rows = (rels || []).map(r => ({ alias: r.alias, name: r.wechat_name }));
+  REL_STATE[elderId] = { rows };
+
+  function draw() {
+    box.innerHTML = `
+      <div class="panel">
+        <h3>关系映射</h3>
+        <div class="hint" style="margin-bottom:12px">老人说「给儿子打视频」时，App 会自动换成真实微信名。称谓填老人平时怎么叫，微信名填微信里显示的名字。</div>
+        <div class="rel-head"><span>称谓（老人怎么叫）</span><span>微信名（微信里的名字）</span><span class="del"></span></div>
+        <div id="relRows-${elderId}"></div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn btn-ghost btn-sm" data-add="${elderId}">＋ 加一行</button>
+          <div style="flex:1"></div>
+          <button class="btn btn-primary btn-sm" data-save="${elderId}">保存</button>
+        </div>
+      </div>`;
+    const container = document.getElementById('relRows-' + elderId);
+    const state = REL_STATE[elderId];
+    if (!state.rows.length) state.rows.push({ alias: '', name: '' });
+    state.rows.forEach((r, i) => {
+      const row = document.createElement('div');
+      row.className = 'rel-row';
+      row.innerHTML = `
+        <input type="text" placeholder="称谓，如 儿子" value="${esc(r.alias)}" data-i="${i}" data-k="alias">
+        <input type="text" placeholder="微信名，如 小明" value="${esc(r.name)}" data-i="${i}" data-k="name">
+        <button class="btn btn-danger btn-sm" data-delrow="${i}">删</button>`;
+      container.appendChild(row);
+    });
+    container.addEventListener('input', e => {
+      const k = e.target.dataset.k, i = +e.target.dataset.i;
+      if (!k || isNaN(i)) return;
+      if (k === 'alias') state.rows[i].alias = e.target.value;
+      else state.rows[i].name = e.target.value;
+    });
+    box.querySelector('[data-add]').onclick = () => { state.rows.push({ alias: '', name: '' }); draw(); };
+    box.querySelector('[data-save]').onclick = () => saveRelations(elderId);
+    container.querySelectorAll('[data-delrow]').forEach(b =>
+      b.addEventListener('click', () => { state.rows.splice(+b.dataset.delrow, 1); draw(); }));
+  }
+  draw();
+}
+
+async function saveRelations(elderId) {
+  const state = REL_STATE[elderId];
+  if (!state) return;
+  const all = state.rows.map(r => ({ alias: (r.alias || '').trim(), wechat_name: (r.name || '').trim() }));
+  const filled = all.filter(r => r.alias && r.wechat_name);
+  const half = all.filter(r => (r.alias && !r.wechat_name) || (!r.alias && r.wechat_name));
+  if (half.length) { toast('每一行的称谓和微信名都要填，或整行删掉', 'bad'); return; }
+  try {
+    await api('PUT', '/elders/' + elderId + '/relations', { relations: filled });
+    toast('已保存 ' + filled.length + ' 条关系', 'ok');
+    document.getElementById('panel-rel-' + elderId).innerHTML = '';
+  } catch (e) { handleErr(e, '保存失败'); }
+}
+
+/* ---------- 聊天记录 ---------- */
+let MSG_STATE = {};
+
+function renderMessages(elderId, box, msgs) {
+  MSG_STATE[elderId] = {
+    guide: (msgs || []).filter(m => m.source !== 'chat'),
+    chat: (msgs || []).filter(m => m.source === 'chat')
+  };
+  box.innerHTML = `
+    <div class="panel">
+      <h3>聊天记录</h3>
+      <div class="tabs-inline">
+        <button class="active" data-tab="guide" data-elder="${elderId}">助手操作</button>
+        <button data-tab="chat" data-elder="${elderId}">陪聊</button>
+      </div>
+      <div id="msg-body-${elderId}"></div>
+    </div>`;
+  box.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+    box.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active', x === b));
+    drawMsgList(elderId, b.dataset.tab);
+  }));
+  drawMsgList(elderId, 'guide');
+}
+
+function drawMsgList(elderId, kind) {
+  const body = document.getElementById('msg-body-' + elderId);
+  const msgs = (MSG_STATE[elderId] || {})[kind] || [];
+  if (!msgs.length) {
+    body.innerHTML = `<div class="empty">暂无${kind === 'chat' ? '陪聊' : '助手操作'}记录</div>`;
+    return;
+  }
+  body.innerHTML = msgs.map(m => {
+    const isUser = m.role === 'user';
+    let time = '';
+    try { time = new Date(m.created_at).toLocaleString('zh-CN', { hour12: false }); } catch (e) {}
+    return `<div class="msg ${isUser ? 'user' : 'assistant'}${kind === 'chat' ? ' chat' : ''}">
+      <span class="role">${isUser ? '老人' : '助手'}</span>${esc(m.text)}
+      <span class="time">${esc(time)}</span>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- 反馈 ---------- */
+function openFeedback() {
+  document.getElementById('fbText').value = '';
+  openModal('fbMask');
+  setTimeout(() => document.getElementById('fbText').focus(), 60);
+}
+async function sendFeedback() {
+  const content = (document.getElementById('fbText').value || '').trim();
+  if (!content) { toast('请先填写反馈内容'); return; }
+  try {
+    await api('POST', '/feedback', { content });
+    closeModal('fbMask');
+    toast('已提交，感谢反馈！', 'ok');
+  } catch (e) { handleErr(e, '提交失败'); }
+}
+
+/* ---------- 修改密码 ---------- */
+function openPassword() {
+  document.getElementById('oldPwd').value = '';
+  document.getElementById('newPwd').value = '';
+  openModal('pwdMask');
+}
+async function savePassword() {
+  const oldPwd = document.getElementById('oldPwd').value;
+  const newPwd = document.getElementById('newPwd').value;
+  if (!oldPwd || !newPwd) { toast('请填写原密码和新密码'); return; }
+  if (newPwd.length < 6) { toast('新密码至少 6 位'); return; }
+  try {
+    await api('POST', '/password', { old_password: oldPwd, new_password: newPwd });
+    closeModal('pwdMask');
+    toast('密码已修改', 'ok');
+  } catch (e) { handleErr(e, '修改失败'); }
+}
+
+/* ---------- 启动 ---------- */
+if (token()) enterMain();
+else document.documentElement.classList.remove('booting');
+</script>
+</body>
+</html>

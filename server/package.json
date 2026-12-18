@@ -1,0 +1,13 @@
+{
+  "name": "elderly-backend",
+  "version": "1.0.0",
+  "description": "老人微信AI助手后端：账号 + 绑定码 + 关系映射/聊天记录云同步",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.0",
+    "express": "^4.21.2"
+  }
+}
