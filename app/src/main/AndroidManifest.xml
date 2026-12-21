@@ -72,7 +72,7 @@
             android:name=".QuestionnaireActivity"
             android:exported="false" />
 
-        <!-- 无障碍服务：用来读微信界面并模拟点击 -->
+        <!-- 无障碍服务：用来读取微信界面并定位引导目标（不执行模拟点击） -->
         <service
             android:name=".MyAccessibilityService"
             android:exported="false"

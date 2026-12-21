@@ -32,6 +32,7 @@
 第九组老年微信助手/
 ├── README.md
 ├── .gitignore
+├── demo/                                 # 运行界面演示截图（首页、设置、引导、陪聊、子女端、管理后台等 10 张）
 ├── app/                                  # Android 老人端
 │   ├── build.gradle.kts
 │   └── src/main/
@@ -74,7 +75,7 @@
 
 ### 1. 老人端 App
 
-1. 使用 Android Studio 打开本仓库根目录（JDK 11+，Android SDK 按 `compileSdk 37` 配置；minSdk 24，截图定位需 Android 11 及以上）。
+1. 使用较新版本的 Android Studio 打开本仓库根目录（Android SDK 按 `compileSdk 37` 配置，Gradle Wrapper 为 9.5.0，所需 JDK 工具链见 `gradle/gradle-daemon-jvm.properties`；minSdk 24，截图定位需 Android 11 及以上）。
 2. 填写本地配置：
    - `ApiConfig.kt`：填入 DeepSeek API Key（`API_KEY`）
    - `TencentConfig.kt`：填入腾讯云语音识别 `APP_ID / SECRET_ID / SECRET_KEY`
